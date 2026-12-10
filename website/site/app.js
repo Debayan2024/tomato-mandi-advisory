@@ -157,16 +157,12 @@ function renderPicks() {
 
 function renderGov() {
   const { gov } = view;
-  const status = $('gov-status');
-  if (!gov.length) {
-    status.className = 'note';
-    status.textContent = t('govNone');
-  } else {
+  $('gov').hidden = gov.length === 0;   // shown only when there are government prices
+  if (gov.length) {
     const time = new Date(live.fetched_at).toLocaleString(locales(), {
       timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short'
     });
-    status.className = 'note good';
-    status.textContent = t('govUpdated', { time });
+    $('gov-status').textContent = t('govUpdated', { time });
   }
   $('gov-list').innerHTML = gov.map(r => {
     const p = parseFloat(r.modal_price);
