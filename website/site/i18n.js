@@ -4,8 +4,7 @@ const I18N = {
   en: {
     langShort: 'EN', langName: 'English', changeLang: 'Change language',
     home: 'Home', market: 'Market', chart: 'Chart',
-    morning: 'GOOD MORNING', afternoon: 'GOOD AFTERNOON', evening: 'GOOD EVENING',
-    namaste: 'Namaste, farmer', cropTag: 'Crop: Tomato', tagline: 'When to plant and where to sell',
+    namaste: 'Namaste, Kisan', cropTag: 'Crop: Tomato', tagline: 'When to plant and where to sell',
     warnTitle: 'These are estimates, not promises',
     warnText: 'In testing, the price was wrong by about ₹9 per kg on average. Check current mandi rates before you plant or sell.',
     yourFarm: 'Your farm', state: 'Select state', district: 'Select district',
@@ -37,8 +36,7 @@ const I18N = {
   hi: {
     langShort: 'हिं', langName: 'हिंदी', changeLang: 'भाषा बदलें',
     home: 'होम', market: 'मंडी', chart: 'चार्ट',
-    morning: 'सुप्रभात', afternoon: 'नमस्कार', evening: 'शुभ संध्या',
-    namaste: 'नमस्ते, किसान भाई', cropTag: 'फसल: टमाटर', tagline: 'कब लगाएं और कहां बेचें',
+    namaste: 'नमस्ते, किसान', cropTag: 'फसल: टमाटर', tagline: 'कब लगाएं और कहां बेचें',
     warnTitle: 'ये अनुमान हैं, वादे नहीं',
     warnText: 'जांच में भाव औसतन लगभग ₹9 प्रति किलो गलत रहा। रोपाई या बिक्री से पहले मंडी का मौजूदा भाव पता करें।',
     yourFarm: 'आपका खेत', state: 'राज्य चुनें', district: 'ज़िला चुनें',
@@ -70,8 +68,7 @@ const I18N = {
   mr: {
     langShort: 'मर', langName: 'मराठी', changeLang: 'भाषा बदला',
     home: 'होम', market: 'बाजार', chart: 'आलेख',
-    morning: 'शुभ सकाळ', afternoon: 'शुभ दुपार', evening: 'शुभ संध्याकाळ',
-    namaste: 'नमस्कार, शेतकरी मित्रा', cropTag: 'पीक: टोमॅटो', tagline: 'कधी लावावे आणि कुठे विकावे',
+    namaste: 'नमस्कार, किसान', cropTag: 'पीक: टोमॅटो', tagline: 'कधी लावावे आणि कुठे विकावे',
     warnTitle: 'हे अंदाज आहेत, हमी नाही',
     warnText: 'चाचणीत भाव सरासरी सुमारे ₹9 प्रति किलो चुकला. लागवड किंवा विक्रीपूर्वी सध्याचा मंडी भाव तपासा.',
     yourFarm: 'तुमचे शेत', state: 'राज्य निवडा', district: 'जिल्हा निवडा',
