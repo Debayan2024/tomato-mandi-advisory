@@ -12,7 +12,7 @@ The work history of this project: what was done, why, what went wrong and what i
 | 5 Nov | Model artifacts and first Streamlit app uploaded and refined |
 | 13 Nov | Live government prices added; sidebar inputs redesigned several times |
 | 25 Nov | Planner simplified to a 30-day planting scan; live feed fixes |
-| 10 Dec | Code review, static website built and published |
+| 10 Dec | Code review, static website built and published, then redesigned as a mobile app |
 
 Data work and model training were done in three Kaggle notebooks, which are not part of this repository.
 
@@ -108,7 +108,23 @@ Tuned LightGBM (63 leaves, 250 trees, learning rate 0.08) was chosen. **Test res
 
 The existing app files were not changed; the website lives in `website/`.
 
-## 6. Open issues
+## 6. Website redesign (10 December)
+
+**Goal:** make the website look like a mobile app, following a Figma design for a farmer assistant.
+
+| Challenge | Decision |
+|---|---|
+| The design was a prototype with sample data (weather, pest scan, insurance claims) | Used its look only. Features without real data were left out |
+| The design was built in React | Rebuilt with plain HTML, CSS and JavaScript, so no build step is needed |
+| Much of the text was 7-9px | Enlarged for reading on a phone |
+| Farmers read different languages | English, Hindi and Marathi. State, district and mandi names stay in English |
+| "Maximum expected earning" overstated certainty | The website now says "Estimated earning" and shows the average error first |
+
+**Bug fixed:** the district "North and Middle Andaman" showed no data. Its name has a trailing space in the dataset, and the dropdown removed it.
+
+The calculation code was not changed. All 505 state and district choices were checked.
+
+## 7. Open issues
 
 ### Model
 - [ ] Accuracy is low. The average error (about ₹9 per kg) can be as large as the predicted price itself.
@@ -120,7 +136,9 @@ The existing app files were not changed; the website lives in `website/`.
 - [ ] Redo tuning so that validation scores are honest.
 
 ### App and website
-- [ ] "Maximum expected earning" promises more than the model supports. Consider "estimated earning".
+- [ ] The Streamlit app still says "maximum expected earning", which promises more than the model supports.
+- [ ] Have a native speaker check the Hindi and Marathi text.
+- [ ] Trim the trailing space from district names in the data at the next retraining.
 - [ ] The Streamlit chart still stacks the three varieties.
 - [ ] Package versions in `requirements.txt` are not pinned.
 - [ ] Add `DATA_GOV_API_KEY` to the repository secrets so the website shows government prices, then confirm the fetch works from GitHub.

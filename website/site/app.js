@@ -1,35 +1,53 @@
-/* User interface. Calculations live in engine.js. */
+/* User interface. Calculations live in engine.js, text in i18n.js. */
 const $ = id => document.getElementById(id);
 const ICONS = { Hybrid: '🍅', Deshi: '🌿', Other: '🌱' };
+const SCREENS = ['home', 'market', 'chart'];
+const LANGS = ['en', 'hi', 'mr'];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = n => Math.round(n).toLocaleString('en-IN');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function fmt(ms, withYear = true) {
-  const d = new Date(ms);
-  const s = String(d.getUTCDate()).padStart(2, '0') + '-' + MONTHS[d.getUTCMonth()];
-  return withYear ? s + '-' + d.getUTCFullYear() : s;
-}
 
+let lang = 'en';
 let model = null;
 let live = { records: [], fetched_at: null };
-let sortState = null;   // {key, dir}; null = recommended order
-let tableRows = [];
+let view = null;          // results for the current inputs
+let variety = 'all';
 
-const COLUMNS = [
-  { key: 'mandi', label: 'Mandi' },
-  { key: 'variety', label: 'Variety' },
-  { key: 'plant', label: 'Best Plant Date', show: r => fmt(r.plant) },
-  { key: 'harvest', label: 'Expected Harvest Date', show: r => fmt(r.harvest) },
-  { key: 'priceKg', label: 'Expected Price (₹/kg)', num: true, show: r => r.priceKg.toFixed(2) },
-  { key: 'priceTonne', label: 'Expected Price (₹/tonne)', num: true, show: r => inr(r.priceTonne) },
-  { key: 'dailyVol', label: 'Daily Vol (Tonnes)', num: true },
-  { key: 'liquidity', label: 'Liquidity Status' }
-];
+function t(key, vars = {}) {
+  return (I18N[lang][key] ?? I18N.en[key]).replace(/\{(\w+)\}/g, (_, name) => vars[name]);
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function fmt(ms) {
+  const d = new Date(ms);
+  if (lang === 'en') return `${String(d.getUTCDate()).padStart(2, '0')}-${MONTHS[d.getUTCMonth()]}-${d.getUTCFullYear()}`;
+  return d.toLocaleDateString(`${lang}-IN-u-nu-latn`, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function remembered() {
+  try { return localStorage.getItem('lang'); } catch { return null; }   // storage can be blocked
+}
+function remember(value) {
+  try { localStorage.setItem('lang', value); } catch { /* not essential */ }
+}
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  $('lang-short').textContent = t('langShort');
+  $('lang-name').textContent = t('langName');
+  $('language').setAttribute('aria-label', t('changeLang'));
+  $('search').placeholder = t('search');
+  $('search').setAttribute('aria-label', t('search'));
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+  $('greeting').textContent = t(hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening');
+  if (view) renderAll();
+}
 
 function fillSelect(el, values, preferred) {
-  el.innerHTML = values.map(v => `<option>${esc(v)}</option>`).join('');
+  // The value attribute keeps stray spaces that exist in some data names
+  el.innerHTML = values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
   el.value = values.includes(preferred) ? preferred : values[0];
 }
 
@@ -51,130 +69,151 @@ function liveRecords(state, district) {
     .slice(0, 10);
 }
 
-function render() {
+function calculate() {
   const state = $('state').value;
   const district = $('district').value;
   const acres = readNumber('acres');
   const seeds = readNumber('seeds');
-  const today = todayInIndia();
-  const start = today + DAY_MS;
-  const end = start + (SCAN_DAYS - 1) * DAY_MS;
+  const start = todayInIndia() + DAY_MS;
   const plan = harvestPlan(acres, seeds);
+  const rows = scanPlantDates(model, state, district, start, plan.trip);
+  view = {
+    state, district, acres, seeds, start, plan,
+    picks: rows.length ? bestPerVariety(rows) : [],
+    best: rows.length ? bestRows(rows) : [],
+    gov: liveRecords(state, district)
+  };
+  renderAll();
+}
 
-  $('window').innerHTML = `📅 <b>Today:</b> ${fmt(today)}<br>🌱 <b>Planting window:</b> ${fmt(start, false)} to ${fmt(end)}`;
+function renderAll() {
+  const { state, district, acres, seeds, start, plan, picks, best } = view;
+  $('location-text').textContent = `${district}, ${state}`;
 
   const note = $('seed-note');
   note.hidden = false;
   if (plan.coverable < acres) {
     note.className = 'note warn';
-    note.textContent = `⚠️ ${seeds} g seeds cover only ~${plan.planted.toFixed(2)} of your ${acres} acres. Harvest is calculated for the planted area.`;
+    note.textContent = t('seedShort', { seeds, acres, planted: plan.planted.toFixed(2) });
   } else if (plan.coverable > acres * 1.2) {
     note.className = 'note';
-    note.textContent = 'ℹ️ You have more seeds than your land needs. Extra seeds will not increase harvest.';
+    note.textContent = t('seedExtra');
   } else {
     note.hidden = true;
   }
-  $('harvest').innerHTML = `🌾 <b>Expected Total Harvest:</b> ~${plan.tonnes} Tonnes<br><i>(~${plan.trip} Tonnes per mandi trip)</i>`;
+  $('harvest-total').textContent = t('tonnes', { n: plan.tonnes });
+  $('harvest-trip').textContent = t('perTrip', { n: plan.trip });
+  $('window').textContent = '📅 ' + t('window', { start: fmt(start), end: fmt(start + (SCAN_DAYS - 1) * DAY_MS) });
 
-  const records = liveRecords(state, district);
-  renderLive(records);
-
-  const rows = scanPlantDates(model, state, district, start, plan.trip);
-  $('results').hidden = rows.length === 0;
-  $('empty').hidden = rows.length !== 0;
-  if (!rows.length) return;
-
-  const picks = bestPerVariety(rows);
-  const points = picks.map(({ variety, row, fallback }) => {
-    const money = plan.tonnes * row.priceTonne;
-    const warn = fallback ? ' <i>(⚠️ no mandi here safely absorbs a full trip, showing the biggest market)</i>' : '';
-    return `<p>${ICONS[variety]} <b>${variety}:</b> Plant <b>${variety}</b> on <b class="date">${fmt(row.plant)}</b>
-      and sell at <b>${esc(row.mandi)}</b> on <b class="date">${fmt(row.harvest)}</b>
-      (expected harvest date, mandi trades <b>${row.dailyVol} Tonnes/day</b>) so that you earn the most.${warn}<br>
-      Expected maximum price: <span class="price">₹${row.priceKg}/kg (₹${inr(row.priceTonne)}/tonne)</span><br>
-      For your <b>~${plan.tonnes} Tonnes</b> harvest, maximum expected earning: <span class="money">₹${inr(money)}/-</span></p>`;
-  }).join('');
-
-  $('story').innerHTML = `<h2>🏆 Your Optimal Planting &amp; Profit Recommendation</h2>
-    <p>For your <b>${acres} Acre</b> land (with <b>${seeds}g seeds</b>), your expected tomato harvest will be
-    <b>~${plan.tonnes} Tonnes</b>. Looking at the next ${SCAN_DAYS} days for planting
-    (<b>${fmt(start)}</b> to <b>${fmt(end)}</b>, starting tomorrow):</p>${points}
-    <p class="fine">Earning = harvest (Tonnes) x expected price. It is gross sales value, before seed, labour,
-    transport and commission costs. Prices are estimates: in testing, the model was off by about ₹9 per kg on average.</p>`;
-
-  $('cards').innerHTML = picks.map(({ variety, row }) => `<div class="card">
-      <h3>${ICONS[variety]} ${variety} - Best Price</h3>
-      <div class="big">₹${row.priceKg} / kg</div>
-      <i>(₹${inr(row.priceTonne)} / tonne)</i><br>
-      Plant: <b>${fmt(row.plant)}</b><br>
-      Harvest/Sell: <b>${fmt(row.harvest)}</b><br>
-      Mandi: <b>${esc(row.mandi)}</b><br>
-      Total for ${plan.tonnes} Tonnes: <b>₹${inr(plan.tonnes * row.priceTonne)}/-</b>
-    </div>`).join('');
-
-  tableRows = bestRows(rows);
-  renderTable();
+  for (const el of document.querySelectorAll('.results')) el.hidden = best.length === 0;
+  for (const el of document.querySelectorAll('.empty')) el.hidden = best.length !== 0;
+  renderPicks();
+  renderGov();
+  renderMandis();
   renderChart();
 }
 
-function renderLive(records) {
-  const badge = $('badge');
-  $('live').hidden = records.length === 0;
-  if (!records.length) {
-    badge.className = 'note';
-    badge.textContent = '⚪ Running on Offline AI Model';
-    return;
-  }
-  const updated = new Date(live.fetched_at).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short'
-  });
-  badge.className = 'note good';
-  badge.textContent = '🟢 Government Mandi Data Available';
-  $('live-title').textContent = `🟢 Agmarknet Government Feed: real mandi auctions (fetched ${updated} IST)`;
-  $('live-table').innerHTML =
-    '<thead><tr><th>Mandi</th><th>Variety</th><th class="num">Mandi Price (₹/kg)</th><th>Auction Date</th></tr></thead><tbody>' +
-    records.map(r => {
-      const p = parseFloat(r.modal_price);
-      return `<tr><td>${esc(r.market)}</td><td>${esc(r.variety)}</td>
-        <td class="num">${Number.isFinite(p) ? (p / 100).toFixed(2) : '-'}</td><td>${esc(r.arrival_date)}</td></tr>`;
-    }).join('') + '</tbody>';
+function renderPicks() {
+  const { picks, plan } = view;
+  if (!picks.length) { $('picks').innerHTML = ''; return; }
+  const top = picks.reduce((a, b) => (b.row.priceTonne > a.row.priceTonne ? b : a));
+  $('picks').innerHTML = [top, ...picks.filter(p => p !== top)].map(({ variety: v, row, fallback }) => `
+    <article class="pick ${v === top.variety ? 'top' : ''}">
+      <header>
+        <span class="pick-icon" aria-hidden="true">${ICONS[v]}</span>
+        <h3>${t(v)}</h3>
+        ${v === top.variety ? `<b>${t('topPick')}</b>` : ''}
+      </header>
+      <span class="caption">${t('price')}</span>
+      <div class="big-price">₹${row.priceKg.toFixed(2)}<small>${t('perKg')}</small></div>
+      <span class="caption">${t('perTonne', { n: inr(row.priceTonne) })}</span>
+      <dl>
+        <div><dt>${t('plantOn')}</dt><dd>${fmt(row.plant)}</dd></div>
+        <div><dt>${t('sellOn')}</dt><dd>${fmt(row.harvest)}</dd></div>
+        <div class="wide"><dt>${t('sellAt')}</dt><dd>${esc(row.mandi)}</dd><small>${t('trades', { n: row.dailyVol })}</small></div>
+      </dl>
+      <div class="earning"><span>${t('earning', { n: plan.tonnes })}</span><strong>₹${inr(plan.tonnes * row.priceTonne)}</strong></div>
+      ${fallback ? `<p class="note warn">${t('fallback')}</p>` : ''}
+    </article>`).join('');
 }
 
-function renderTable() {
-  const rows = [...tableRows];
-  if (sortState) {
-    const { key, dir } = sortState;
-    rows.sort((a, b) => dir * (typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : a[key] - b[key]));
+function renderGov() {
+  const { gov } = view;
+  const status = $('gov-status');
+  if (!gov.length) {
+    status.className = 'note';
+    status.textContent = '⚪ ' + t('govNone');
+  } else {
+    const time = new Date(live.fetched_at).toLocaleString(`${lang}-IN-u-nu-latn`, {
+      timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short'
+    });
+    status.className = 'note good';
+    status.textContent = '🟢 ' + t('govUpdated', { time });
   }
-  const head = COLUMNS.map(c => {
-    const arrow = sortState && sortState.key === c.key ? (sortState.dir > 0 ? ' ▲' : ' ▼') : '';
-    return `<th class="${c.num ? 'num' : ''}"><button type="button" data-key="${c.key}">${c.label}${arrow}</button></th>`;
+  $('gov-list').innerHTML = gov.map(r => {
+    const p = parseFloat(r.modal_price);
+    return `<article class="commodity-card">
+      <span class="commodity-icon" aria-hidden="true">🏛️</span>
+      <div class="commodity-copy"><h3>${esc(r.market)}</h3><span>${esc(r.variety)}</span><small>${t('auction', { date: esc(r.arrival_date) })}</small></div>
+      <div class="commodity-price"><strong>${Number.isFinite(p) ? '₹' + (p / 100).toFixed(2) : '-'}<small>${t('perKg')}</small></strong></div>
+    </article>`;
   }).join('');
-  const body = rows.map(r => '<tr>' + COLUMNS.map(c =>
-    `<td class="${c.num ? 'num' : ''}">${esc(c.show ? c.show(r) : r[c.key])}</td>`).join('') + '</tr>').join('');
-  $('table').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
 }
 
-// Grouped horizontal bars: one group per mandi, one bar per variety
+function renderMandis() {
+  $('chips').innerHTML = ['all', ...VARIETIES].map(v =>
+    `<button type="button" data-variety="${v}" aria-pressed="${v === variety}">${t(v)}</button>`).join('');
+
+  const query = $('search').value.trim().toLowerCase();
+  const rows = view.best.filter(r => (variety === 'all' || r.variety === variety) && r.mandi.toLowerCase().includes(query));
+  const sort = $('sort').value;
+  if (sort === 'price') rows.sort((a, b) => b.priceQ - a.priceQ);
+  if (sort === 'name') rows.sort((a, b) => a.mandi.localeCompare(b.mandi));
+
+  $('mandi-list').innerHTML = rows.map(r => {
+    const level = r.dailyVol >= 10 ? ['high', 'liqHigh'] : r.dailyVol >= 2 ? ['mid', 'liqMid'] : ['low', 'liqLow'];
+    return `<article class="commodity-card">
+      <span class="commodity-icon" aria-hidden="true">${ICONS[r.variety]}</span>
+      <div class="commodity-copy">
+        <h3>${esc(r.mandi)}</h3>
+        <span>${t(r.variety)}</span>
+        <small>${t('plantOn')}: ${fmt(r.plant)}</small>
+        <small>${t('sellOn')}: ${fmt(r.harvest)}</small>
+      </div>
+      <div class="commodity-price">
+        <strong>₹${r.priceKg.toFixed(2)}<small>${t('perKg')}</small></strong>
+        <small>${t('perTonne', { n: inr(r.priceTonne) })}</small>
+      </div>
+      <div class="liquidity"><span class="${level[0]}">${t(level[1])}</span><small>${t('perDay', { n: r.dailyVol })}</small></div>
+    </article>`;
+  }).join('') || (view.best.length ? `<p class="note">${t('noMatch')}</p>` : '');
+}
+
+// Grouped horizontal bars: one card per mandi, one bar per variety
 function renderChart() {
-  const max = Math.max(...tableRows.map(r => r.priceKg));
-  const mandis = [...new Set(tableRows.map(r => r.mandi))];
-  $('chart').innerHTML = mandis.map(m => `<div class="group"><div class="mandi">${esc(m)}</div>` +
+  const { best } = view;
+  const max = Math.max(...best.map(r => r.priceKg));
+  const mandis = [...new Set(best.map(r => r.mandi))];
+  $('chart').innerHTML = mandis.map(m => `<div class="card group"><h3>${esc(m)}</h3>` +
     VARIETIES.map(v => {
-      const r = tableRows.find(x => x.mandi === m && x.variety === v);
-      const tip = `${m} · ${v}: ₹${r.priceKg}/kg, plant ${fmt(r.plant)}`;
+      const r = best.find(x => x.mandi === m && x.variety === v);
+      const tip = `${m} · ${t(v)}: ₹${r.priceKg}${t('perKg')} · ${t('plantOn')}: ${fmt(r.plant)}`;
       return `<div class="bar-row" tabindex="0" title="${esc(tip)}">
-        <span class="bar-name">${v}</span>
+        <span class="bar-name">${t(v)}</span>
         <span class="track"><span class="bar ${v}" style="width:${Math.max(0, r.priceKg / max * 100)}%"></span></span>
         <span class="bar-value">₹${r.priceKg.toFixed(2)}</span></div>`;
     }).join('') + '</div>').join('');
 }
 
-function showTab(name) {
-  for (const t of ['table', 'chart']) {
-    $('tab-' + t).setAttribute('aria-selected', String(t === name));
-    $('panel-' + t).hidden = t !== name;
+function showScreen() {
+  const wanted = location.hash.slice(1);
+  const name = SCREENS.includes(wanted) ? wanted : 'home';
+  for (const s of SCREENS) $('screen-' + s).hidden = !model || s !== name;
+  for (const b of document.querySelectorAll('.bottom-nav button')) {
+    if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
   }
+  $('scroll').scrollTop = 0;
 }
 
 async function getJson(url, options) {
@@ -184,30 +223,52 @@ async function getJson(url, options) {
 }
 
 async function init() {
+  const saved = remembered();
+  if (LANGS.includes(saved)) lang = saved;
+  applyLanguage();
+
+  $('language').addEventListener('click', () => {
+    lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+    remember(lang);
+    applyLanguage();
+  });
+  for (const b of document.querySelectorAll('[data-go]')) {
+    b.addEventListener('click', () => { location.hash = b.dataset.go; });
+  }
+  window.addEventListener('hashchange', showScreen);
+  showScreen();
+
   try {
     [model, live] = await Promise.all([
       getJson('data/model.json'),
       getJson('data/live.json', { cache: 'no-cache' }).catch(() => live)
     ]);
   } catch (e) {
-    $('loading').textContent = 'Could not load the price model. Please check your internet and reload the page.';
+    $('loading').dataset.i18n = 'loadError';
+    $('loading').textContent = t('loadError');
     return;
   }
+
   fillSelect($('state'), Object.keys(model.geo).sort(), 'Maharashtra');
   fillDistricts();
-  $('state').addEventListener('change', () => { fillDistricts(); render(); });
-  for (const id of ['district', 'acres', 'seeds']) $(id).addEventListener('change', render);
-  $('inputs').addEventListener('submit', e => { e.preventDefault(); render(); });
-  $('table').addEventListener('click', e => {
-    const key = e.target.dataset.key;
-    if (!key) return;
-    sortState = { key, dir: sortState && sortState.key === key ? -sortState.dir : 1 };
-    renderTable();
+  $('state').addEventListener('change', () => { fillDistricts(); calculate(); });
+  for (const id of ['district', 'acres', 'seeds']) $(id).addEventListener('change', calculate);
+  $('inputs').addEventListener('submit', e => { e.preventDefault(); calculate(); });
+  $('search').addEventListener('input', renderMandis);
+  $('sort').addEventListener('change', renderMandis);
+  $('chips').addEventListener('click', e => {
+    if (!e.target.dataset.variety) return;
+    variety = e.target.dataset.variety;
+    renderMandis();
   });
-  $('tab-table').addEventListener('click', () => showTab('table'));
-  $('tab-chart').addEventListener('click', () => showTab('chart'));
+  $('location').addEventListener('click', () => {
+    location.hash = 'home';
+    setTimeout(() => { $('state').scrollIntoView({ block: 'center' }); $('state').focus(); }, 50);
+  });
+
   $('loading').hidden = true;
-  render();
+  showScreen();
+  calculate();
 }
 
 init();

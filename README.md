@@ -18,7 +18,9 @@ The farmer chooses a state and district, then enters land area (acres) and seed 
 - prefers mandis that trade enough each day to absorb one trip's load
 - shows the best planting date, harvest date, mandi, expected price and gross earning for each variety
 - shows government mandi prices when they are available
-- gives a comparison table and a price chart
+- gives a mandi comparison and a price chart
+
+The website has a mobile-app layout with Home, Market and Chart screens, in English, Hindi and Marathi.
 
 ## Two versions
 

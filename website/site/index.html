@@ -2,79 +2,131 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e5631">
   <title>Tomato Saathi - Tomato Mandi Price Advisory for Indian Farmers</title>
   <meta name="description" content="Tomato Saathi helps Indian tomato farmers choose when to plant, which mandi to sell at, and what price and earning to expect.">
   <meta property="og:title" content="Tomato Saathi - AI Mandi Advisory">
   <meta property="og:description" content="When to plant tomatoes and which mandi to sell at, with expected price and earning.">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍅</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Tomato Saathi","applicationCategory":"BusinessApplication","operatingSystem":"Any","description":"Tomato mandi price advisory and planting recommendations for Indian farmers.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}
   </script>
 </head>
 <body>
-  <aside>
-    <h2>📍 Farmer Location &amp; Inputs</h2>
-    <div id="badge" class="note">⚪ Running on Offline AI Model</div>
-    <form id="inputs">
-      <label for="state">Select State</label>
-      <select id="state"></select>
-      <label for="district">Select District</label>
-      <select id="district"></select>
-      <hr>
-      <p id="window"></p>
-      <label for="acres">Your Farm Land Area (in Acres)</label>
-      <input id="acres" type="number" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00">
-      <label for="seeds">Seeds Planted (in Grams)</label>
-      <input id="seeds" type="number" inputmode="numeric" min="10" max="2000" step="1" value="50">
-      <small>Standard: 40-50 grams seeds per acre (approx 4-5 packets of 10g each)</small>
-    </form>
-    <div id="seed-note" class="note" hidden></div>
-    <p id="harvest" class="caption"></p>
-  </aside>
+  <div class="phone-shell">
+    <header class="app-header">
+      <button type="button" id="location" class="location-chip">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="location-text">Tomato Saathi</span><span class="down">⌄</span>
+      </button>
+      <button type="button" id="language" class="language-switch"><span id="lang-short">EN</span><small id="lang-name">English</small></button>
+    </header>
 
-  <main>
-    <h1>🍅 Tomato Saathi: Mandi Advisory &amp; Price Forecasting</h1>
-    <p>Empowering Indian tomato farmers with AI-driven harvest timing, destination market selection, and liquidity guardrails.</p>
-    <hr>
-    <noscript><p class="note warn">Please turn on JavaScript to use Tomato Saathi.</p></noscript>
-    <p id="loading">Loading the price model…</p>
-    <p id="empty" class="note warn" hidden>No mandi data available for this district.</p>
+    <main id="scroll" class="page-scroll">
+      <noscript><p class="note warn">Please turn on JavaScript to use Tomato Saathi.</p></noscript>
+      <p id="loading" class="note" data-i18n="loading">Loading the price model…</p>
 
-    <div id="results" hidden>
-      <section id="story"></section>
-      <section id="cards"></section>
-      <hr>
-      <section id="live" hidden>
-        <p id="live-title" class="note good"></p>
-        <div class="scroll"><table id="live-table"></table></div>
-        <hr>
-      </section>
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tab-table" aria-selected="true">📋 Mandi &amp; Variety Comparison Table</button>
-        <button type="button" role="tab" id="tab-chart" aria-selected="false">📊 Visual Price Chart</button>
-      </div>
-      <div id="panel-table" class="scroll"><table id="table"></table></div>
-      <div id="panel-chart" hidden>
-        <h3>Expected price (₹/kg) at the best planting date</h3>
-        <div class="legend">
-          <span><i class="bar Hybrid"></i>Hybrid</span>
-          <span><i class="bar Deshi"></i>Deshi</span>
-          <span><i class="bar Other"></i>Other</span>
+      <section id="screen-home" class="screen" hidden>
+        <div class="hero">
+          <div>
+            <span id="greeting" class="overline"></span>
+            <h1><span data-i18n="namaste"></span> <span aria-hidden="true">👋</span></h1>
+            <p data-i18n="tagline"></p>
+            <span class="crop-tag">🍅 <span data-i18n="cropTag"></span></span>
+          </div>
         </div>
-        <div id="chart"></div>
-      </div>
-    </div>
 
-    <footer>
-      Tomato Saathi gives estimates from 2021-2026 APMC mandi records. It is not a guarantee of price or profit.
-      Check current mandi rates before you plant or sell.
-    </footer>
-  </main>
+        <div class="critical-alert">
+          <span class="alert-symbol" aria-hidden="true">!</span>
+          <div><strong data-i18n="warnTitle"></strong><p data-i18n="warnText"></p></div>
+        </div>
+
+        <h2 class="section-label" data-i18n="yourFarm"></h2>
+        <form id="inputs" class="card form">
+          <label><span data-i18n="state"></span><select id="state"></select></label>
+          <label><span data-i18n="district"></span><select id="district"></select></label>
+          <div class="pair">
+            <label><span data-i18n="acres"></span><input id="acres" type="number" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00"></label>
+            <label><span data-i18n="seeds"></span><input id="seeds" type="number" inputmode="numeric" min="10" max="2000" step="1" value="50"></label>
+          </div>
+          <small data-i18n="seedHelp"></small>
+          <p id="seed-note" class="note warn" hidden></p>
+          <div class="harvest">
+            <span class="harvest-icon" aria-hidden="true">🌾</span>
+            <div><span data-i18n="harvest"></span><strong id="harvest-total"></strong><small id="harvest-trip"></small></div>
+          </div>
+        </form>
+
+        <div class="results">
+          <h2 class="section-label" data-i18n="plan"></h2>
+          <p id="window" class="window"></p>
+          <div id="picks"></div>
+          <p class="fine" data-i18n="gross"></p>
+          <button type="button" class="primary-button" data-go="market"><span data-i18n="compare"></span> ›</button>
+        </div>
+        <p class="empty note warn" data-i18n="empty" hidden></p>
+        <footer data-i18n="footer"></footer>
+      </section>
+
+      <section id="screen-market" class="screen" hidden>
+        <h2 class="section-label" data-i18n="govTitle"></h2>
+        <p id="gov-status" class="note"></p>
+        <div id="gov-list" class="list"></div>
+
+        <div class="results">
+          <h2 class="section-label" data-i18n="mandiTitle"></h2>
+          <input id="search" type="search" class="search-box">
+          <div id="chips" class="filter-chips"></div>
+          <label class="sort"><span data-i18n="sortBy"></span>
+            <select id="sort">
+              <option value="safe" data-i18n="sortSafe"></option>
+              <option value="price" data-i18n="sortPrice"></option>
+              <option value="name" data-i18n="sortName"></option>
+            </select>
+          </label>
+          <div id="mandi-list" class="list"></div>
+        </div>
+        <p class="empty note warn" data-i18n="empty" hidden></p>
+      </section>
+
+      <section id="screen-chart" class="screen" hidden>
+        <div class="results">
+          <h2 class="section-label" data-i18n="chartTitle"></h2>
+          <p class="fine" data-i18n="chartNote"></p>
+          <div class="legend">
+            <span><i class="bar Hybrid"></i><span data-i18n="Hybrid"></span></span>
+            <span><i class="bar Deshi"></i><span data-i18n="Deshi"></span></span>
+            <span><i class="bar Other"></i><span data-i18n="Other"></span></span>
+          </div>
+          <div id="chart" class="list"></div>
+        </div>
+        <p class="empty note warn" data-i18n="empty" hidden></p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main">
+      <button type="button" data-go="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>
+        <span data-i18n="home">Home</span>
+      </button>
+      <button type="button" data-go="market">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M3 9h18M5 13v8h14v-8M10 21v-5h4v5"/></svg>
+        <span data-i18n="market">Market</span>
+      </button>
+      <button type="button" data-go="chart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18h17M9 17v-6M14 17V7M19 17v-9"/></svg>
+        <span data-i18n="chart">Chart</span>
+      </button>
+    </nav>
+  </div>
 
   <script src="engine.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
