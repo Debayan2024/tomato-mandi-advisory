@@ -2,17 +2,25 @@
 const $ = id => document.getElementById(id);
 const ICONS = { Hybrid: '🍅', Deshi: '🌿', Other: '🌱' };
 const SCREENS = ['home', 'market', 'chart'];
-const LANGS = ['en', 'hi', 'mr'];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = n => Math.round(n).toLocaleString('en-IN');
 
 let lang = 'en';
+let selectedState = 'Maharashtra';
 let model = null;
 let live = { records: [], fetched_at: null };
 let view = null;          // results for the current inputs
 let variety = 'all';
+
+// English and Hindi always; plus the selected state's own language, if it has one
+function languagesFor(state) {
+  return ['en', 'hi', STATE_LANG[state]].filter(Boolean);
+}
+
+// Date locales, falling back to Indian English where the browser lacks the language
+const locales = () => [`${lang}-IN-u-nu-latn`, 'en-IN'];
 
 function t(key, vars = {}) {
   return (I18N[lang][key] ?? I18N.en[key]).replace(/\{(\w+)\}/g, (_, name) => vars[name]);
@@ -22,14 +30,26 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 function fmt(ms) {
   const d = new Date(ms);
   if (lang === 'en') return `${String(d.getUTCDate()).padStart(2, '0')}-${MONTHS[d.getUTCMonth()]}-${d.getUTCFullYear()}`;
-  return d.toLocaleDateString(`${lang}-IN-u-nu-latn`, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(locales(), { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function remembered() {
-  try { return localStorage.getItem('lang'); } catch { return null; }   // storage can be blocked
+function remembered(key) {
+  try { return localStorage.getItem(key); } catch { return null; }   // storage can be blocked
 }
-function remember(value) {
-  try { localStorage.setItem('lang', value); } catch { /* not essential */ }
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* not essential */ }
+}
+
+// If the chosen language is not offered in the new state, move to that state's
+// language, or Hindi when it has none
+function changeState(state) {
+  selectedState = state;
+  remember('state', state);
+  if (!languagesFor(state).includes(lang)) {
+    lang = STATE_LANG[state] || 'hi';
+    remember('lang', lang);
+    applyLanguage();
+  }
 }
 
 function applyLanguage() {
@@ -144,7 +164,7 @@ function renderGov() {
     status.className = 'note';
     status.textContent = '⚪ ' + t('govNone');
   } else {
-    const time = new Date(live.fetched_at).toLocaleString(`${lang}-IN-u-nu-latn`, {
+    const time = new Date(live.fetched_at).toLocaleString(locales(), {
       timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short'
     });
     status.className = 'note good';
@@ -223,13 +243,15 @@ async function getJson(url, options) {
 }
 
 async function init() {
-  const saved = remembered();
-  if (LANGS.includes(saved)) lang = saved;
+  selectedState = remembered('state') || selectedState;
+  const saved = remembered('lang');
+  if (languagesFor(selectedState).includes(saved)) lang = saved;
   applyLanguage();
 
   $('language').addEventListener('click', () => {
-    lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
-    remember(lang);
+    const offered = languagesFor(selectedState);
+    lang = offered[(offered.indexOf(lang) + 1) % offered.length];
+    remember('lang', lang);
     applyLanguage();
   });
   for (const b of document.querySelectorAll('[data-go]')) {
@@ -249,9 +271,10 @@ async function init() {
     return;
   }
 
-  fillSelect($('state'), Object.keys(model.geo).sort(), 'Maharashtra');
+  fillSelect($('state'), Object.keys(model.geo).sort(), selectedState);
+  selectedState = $('state').value;
   fillDistricts();
-  $('state').addEventListener('change', () => { fillDistricts(); calculate(); });
+  $('state').addEventListener('change', () => { changeState($('state').value); fillDistricts(); calculate(); });
   for (const id of ['district', 'acres', 'seeds']) $(id).addEventListener('change', calculate);
   $('inputs').addEventListener('submit', e => { e.preventDefault(); calculate(); });
   $('search').addEventListener('input', renderMandis);
