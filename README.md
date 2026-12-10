@@ -1,4 +1,4 @@
-# 🍅 Tomato Saathi: Mandi Advisory and Price Forecasting
+# Tomato Saathi: Mandi Advisory and Price Forecasting
 
 Tomato Saathi helps Indian tomato farmers answer three questions:
 

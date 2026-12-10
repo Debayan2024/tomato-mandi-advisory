@@ -1,6 +1,5 @@
 /* User interface. Calculations live in engine.js, text in i18n.js. */
 const $ = id => document.getElementById(id);
-const ICONS = { Hybrid: '🍅', Deshi: '🌿', Other: '🌱' };
 const SCREENS = ['home', 'market', 'chart'];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
@@ -123,7 +122,7 @@ function renderAll() {
   }
   $('harvest-total').textContent = t('tonnes', { n: plan.tonnes });
   $('harvest-trip').textContent = t('perTrip', { n: plan.trip });
-  $('window').textContent = '📅 ' + t('window', { start: fmt(start), end: fmt(start + (SCAN_DAYS - 1) * DAY_MS) });
+  $('window').textContent = t('window', { start: fmt(start), end: fmt(start + (SCAN_DAYS - 1) * DAY_MS) });
 
   for (const el of document.querySelectorAll('.results')) el.hidden = best.length === 0;
   for (const el of document.querySelectorAll('.empty')) el.hidden = best.length !== 0;
@@ -140,7 +139,6 @@ function renderPicks() {
   $('picks').innerHTML = [top, ...picks.filter(p => p !== top)].map(({ variety: v, row, fallback }) => `
     <article class="pick ${v === top.variety ? 'top' : ''}">
       <header>
-        <span class="pick-icon" aria-hidden="true">${ICONS[v]}</span>
         <h3>${t(v)}</h3>
         ${v === top.variety ? `<b>${t('topPick')}</b>` : ''}
       </header>
@@ -162,18 +160,17 @@ function renderGov() {
   const status = $('gov-status');
   if (!gov.length) {
     status.className = 'note';
-    status.textContent = '⚪ ' + t('govNone');
+    status.textContent = t('govNone');
   } else {
     const time = new Date(live.fetched_at).toLocaleString(locales(), {
       timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short'
     });
     status.className = 'note good';
-    status.textContent = '🟢 ' + t('govUpdated', { time });
+    status.textContent = t('govUpdated', { time });
   }
   $('gov-list').innerHTML = gov.map(r => {
     const p = parseFloat(r.modal_price);
     return `<article class="commodity-card">
-      <span class="commodity-icon" aria-hidden="true">🏛️</span>
       <div class="commodity-copy"><h3>${esc(r.market)}</h3><span>${esc(r.variety)}</span><small>${t('auction', { date: esc(r.arrival_date) })}</small></div>
       <div class="commodity-price"><strong>${Number.isFinite(p) ? '₹' + (p / 100).toFixed(2) : '-'}<small>${t('perKg')}</small></strong></div>
     </article>`;
@@ -193,7 +190,6 @@ function renderMandis() {
   $('mandi-list').innerHTML = rows.map(r => {
     const level = r.dailyVol >= 10 ? ['high', 'liqHigh'] : r.dailyVol >= 2 ? ['mid', 'liqMid'] : ['low', 'liqLow'];
     return `<article class="commodity-card">
-      <span class="commodity-icon" aria-hidden="true">${ICONS[r.variety]}</span>
       <div class="commodity-copy">
         <h3>${esc(r.mandi)}</h3>
         <span>${t(r.variety)}</span>

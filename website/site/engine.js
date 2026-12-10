@@ -92,7 +92,7 @@ function scanPlantDates(model, state, district, start, tripLoad) {
           priceKg: round(priceQ / 100, 2),
           priceTonne: round(priceQ * 10, 0),
           safe: dailyVol >= tripLoad,
-          liquidity: dailyVol >= 10 ? '🟢 High (Hub)' : dailyVol >= 2 ? '🟡 Medium' : '🔴 Low (Risk)'
+          liquidity: dailyVol >= 10 ? 'High (Hub)' : dailyVol >= 2 ? 'Medium' : 'Low (Risk)'
         });
       }
     }
