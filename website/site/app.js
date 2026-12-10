@@ -173,6 +173,9 @@ function renderGov() {
   }).join('');
 }
 
+// 0 = High (Hub), 1 = Medium, 2 = Low (Risk), by tonnes traded a day
+const tier = r => (r.dailyVol >= 10 ? 0 : r.dailyVol >= 2 ? 1 : 2);
+
 function renderMandis() {
   $('chips').innerHTML = ['all', ...VARIETIES].map(v =>
     `<button type="button" data-variety="${v}" aria-pressed="${v === variety}">${t(v)}</button>`).join('');
@@ -180,11 +183,13 @@ function renderMandis() {
   const query = $('search').value.trim().toLowerCase();
   const rows = view.best.filter(r => (variety === 'all' || r.variety === variety) && r.mandi.toLowerCase().includes(query));
   const sort = $('sort').value;
+  // Recommended: High mandis by price, then Medium by price, then Low by price
+  if (sort === 'safe') rows.sort((a, b) => tier(a) - tier(b) || b.priceQ - a.priceQ);
   if (sort === 'price') rows.sort((a, b) => b.priceQ - a.priceQ);
   if (sort === 'name') rows.sort((a, b) => a.mandi.localeCompare(b.mandi));
 
   $('mandi-list').innerHTML = rows.map(r => {
-    const level = r.dailyVol >= 10 ? ['high', 'liqHigh'] : r.dailyVol >= 2 ? ['mid', 'liqMid'] : ['low', 'liqLow'];
+    const level = [['high', 'liqHigh'], ['mid', 'liqMid'], ['low', 'liqLow']][tier(r)];
     return `<article class="commodity-card">
       <div class="commodity-copy">
         <h3>${esc(r.mandi)}</h3>
