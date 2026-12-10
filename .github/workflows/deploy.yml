@@ -1,0 +1,43 @@
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", ".github/workflows/deploy.yml"]
+  schedule:
+    - cron: "30 4,8,12,16 * * *"   # 10:00, 14:00, 18:00, 22:00 India time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+        id: pages
+      - name: Fetch government mandi prices
+        env:
+          DATA_GOV_API_KEY: ${{ secrets.DATA_GOV_API_KEY }}
+        run: python3 website/tools/fetch_live.py
+      - name: Write sitemap
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>%s/</loc></url></urlset>\n' "$BASE_URL" > website/site/sitemap.xml
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/site
+      - uses: actions/deploy-pages@v5
+        id: deployment

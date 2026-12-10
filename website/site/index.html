@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tomato Saathi - Tomato Mandi Price Advisory for Indian Farmers</title>
+  <meta name="description" content="Tomato Saathi helps Indian tomato farmers choose when to plant, which mandi to sell at, and what price and earning to expect.">
+  <meta property="og:title" content="Tomato Saathi - AI Mandi Advisory">
+  <meta property="og:description" content="When to plant tomatoes and which mandi to sell at, with expected price and earning.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍅</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Tomato Saathi","applicationCategory":"BusinessApplication","operatingSystem":"Any","description":"Tomato mandi price advisory and planting recommendations for Indian farmers.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}
+  </script>
+</head>
+<body>
+  <aside>
+    <h2>📍 Farmer Location &amp; Inputs</h2>
+    <div id="badge" class="note">⚪ Running on Offline AI Model</div>
+    <form id="inputs">
+      <label for="state">Select State</label>
+      <select id="state"></select>
+      <label for="district">Select District</label>
+      <select id="district"></select>
+      <hr>
+      <p id="window"></p>
+      <label for="acres">Your Farm Land Area (in Acres)</label>
+      <input id="acres" type="number" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00">
+      <label for="seeds">Seeds Planted (in Grams)</label>
+      <input id="seeds" type="number" inputmode="numeric" min="10" max="2000" step="1" value="50">
+      <small>Standard: 40-50 grams seeds per acre (approx 4-5 packets of 10g each)</small>
+    </form>
+    <div id="seed-note" class="note" hidden></div>
+    <p id="harvest" class="caption"></p>
+  </aside>
+
+  <main>
+    <h1>🍅 Tomato Saathi: Mandi Advisory &amp; Price Forecasting</h1>
+    <p>Empowering Indian tomato farmers with AI-driven harvest timing, destination market selection, and liquidity guardrails.</p>
+    <hr>
+    <noscript><p class="note warn">Please turn on JavaScript to use Tomato Saathi.</p></noscript>
+    <p id="loading">Loading the price model…</p>
+    <p id="empty" class="note warn" hidden>No mandi data available for this district.</p>
+
+    <div id="results" hidden>
+      <section id="story"></section>
+      <section id="cards"></section>
+      <hr>
+      <section id="live" hidden>
+        <p id="live-title" class="note good"></p>
+        <div class="scroll"><table id="live-table"></table></div>
+        <hr>
+      </section>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-table" aria-selected="true">📋 Mandi &amp; Variety Comparison Table</button>
+        <button type="button" role="tab" id="tab-chart" aria-selected="false">📊 Visual Price Chart</button>
+      </div>
+      <div id="panel-table" class="scroll"><table id="table"></table></div>
+      <div id="panel-chart" hidden>
+        <h3>Expected price (₹/kg) at the best planting date</h3>
+        <div class="legend">
+          <span><i class="bar Hybrid"></i>Hybrid</span>
+          <span><i class="bar Deshi"></i>Deshi</span>
+          <span><i class="bar Other"></i>Other</span>
+        </div>
+        <div id="chart"></div>
+      </div>
+    </div>
+
+    <footer>
+      Tomato Saathi gives estimates from 2021-2026 APMC mandi records. It is not a guarantee of price or profit.
+      Check current mandi rates before you plant or sell.
+    </footer>
+  </main>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
