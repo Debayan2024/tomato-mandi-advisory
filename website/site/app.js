@@ -12,24 +12,22 @@ let model = null;
 let live = { records: [], fetched_at: null };
 let view = null;          // results for the current inputs
 let variety = 'all';
+const PAGE_TITLE = document.title;
+const shell = document.querySelector('.phone-shell');
 
-// English and Hindi always; plus the selected state's own language, if it has one
+// The state's own language first (if it has one), then Hindi, then English
 function languagesFor(state) {
-  return ['en', 'hi', STATE_LANG[state]].filter(Boolean);
+  return [STATE_LANG[state], 'hi', 'en'].filter(Boolean);
 }
-
-// Date locales, falling back to Indian English where the browser lacks the language
-const locales = () => [`${lang}-IN-u-nu-latn`, 'en-IN'];
 
 function t(key, vars = {}) {
   return (I18N[lang][key] ?? I18N.en[key]).replace(/\{(\w+)\}/g, (_, name) => vars[name]);
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function fmt(ms) {
   const d = new Date(ms);
-  if (lang === 'en') return `${String(d.getUTCDate()).padStart(2, '0')}-${MONTHS[d.getUTCMonth()]}-${d.getUTCFullYear()}`;
-  return d.toLocaleDateString(locales(), { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+  const month = MONTH_NAMES[lang].split(' ')[d.getUTCMonth()];
+  return `${String(d.getUTCDate()).padStart(2, '0')}-\u2060${month}-\u2060${d.getUTCFullYear()}`;
 }
 
 function remembered(key) {
@@ -39,13 +37,13 @@ function remember(key, value) {
   try { localStorage.setItem(key, value); } catch { /* not essential */ }
 }
 
-// If the chosen language is not offered in the new state, move to that state's
-// language, or Hindi when it has none
+// Picking a state switches to its language, or to Hindi when it has none
 function changeState(state) {
   selectedState = state;
   remember('state', state);
-  if (!languagesFor(state).includes(lang)) {
-    lang = STATE_LANG[state] || 'hi';
+  const next = languagesFor(state)[0];
+  if (next !== lang) {
+    lang = next;
     remember('lang', lang);
     applyLanguage();
   }
@@ -59,9 +57,12 @@ function applyLanguage() {
   $('language').setAttribute('aria-label', t('changeLang'));
   $('search').placeholder = t('search');
   $('search').setAttribute('aria-label', t('search'));
+  document.title = lang === 'en' ? PAGE_TITLE : localizeText('Tomato', lang) + ' - ' + t('tagline');
+  for (const o of document.querySelectorAll('#state option, #district option')) o.textContent = o.value;
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
   $('greeting').textContent = t(hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening');
   if (view) renderAll();
+  else localizePage(shell, lang);
 }
 
 function fillSelect(el, values, preferred) {
@@ -76,9 +77,10 @@ function fillDistricts() {
 
 function readNumber(id) {
   const el = $(id);
-  const v = Number(el.value);
-  if (el.value === '' || !Number.isFinite(v)) return Number(el.defaultValue);
-  return Math.min(Number(el.max), Math.max(Number(el.min), v));
+  const text = asciiDigits(el.value).trim();
+  const v = Number(text);
+  if (text === '' || !Number.isFinite(v)) return Number(el.defaultValue);
+  return Math.min(Number(el.getAttribute('max')), Math.max(Number(el.getAttribute('min')), v));
 }
 
 function liveRecords(state, district) {
@@ -128,8 +130,13 @@ function renderAll() {
   for (const el of document.querySelectorAll('.empty')) el.hidden = best.length !== 0;
   renderPicks();
   renderGov();
-  renderMandis();
   renderChart();
+  renderMandis();
+}
+
+// Numbers typed by the user, shown in the chosen language's digits
+function showInputs() {
+  for (const id of ['acres', 'seeds']) $(id).value = nativeDigits(asciiDigits($(id).value), lang);
 }
 
 function renderPicks() {
@@ -159,9 +166,8 @@ function renderGov() {
   const { gov } = view;
   $('gov').hidden = gov.length === 0;   // shown only when there are government prices
   if (gov.length) {
-    const time = new Date(live.fetched_at).toLocaleString(locales(), {
-      timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short'
-    });
+    const ist = new Date(Date.parse(live.fetched_at) + 330 * 60000);   // India is UTC+5:30
+    const time = `${fmt(ist.getTime())} ${String(ist.getUTCHours()).padStart(2, '0')}:${String(ist.getUTCMinutes()).padStart(2, '0')}`;
     $('gov-status').textContent = t('govUpdated', { time });
   }
   $('gov-list').innerHTML = gov.map(r => {
@@ -181,12 +187,12 @@ function renderMandis() {
     `<button type="button" data-variety="${v}" aria-pressed="${v === variety}">${t(v)}</button>`).join('');
 
   const query = $('search').value.trim().toLowerCase();
-  const rows = view.best.filter(r => (variety === 'all' || r.variety === variety) && r.mandi.toLowerCase().includes(query));
+  const rows = view.best.filter(r => (variety === 'all' || r.variety === variety) && (r.mandi + ' ' + localizeText(r.mandi, lang)).toLowerCase().includes(asciiDigits(query)));
   const sort = $('sort').value;
   // Recommended: High mandis by price, then Medium by price, then Low by price
   if (sort === 'safe') rows.sort((a, b) => tier(a) - tier(b) || b.priceQ - a.priceQ);
   if (sort === 'price') rows.sort((a, b) => b.priceQ - a.priceQ);
-  if (sort === 'name') rows.sort((a, b) => a.mandi.localeCompare(b.mandi));
+  if (sort === 'name') rows.sort((a, b) => localizeText(a.mandi, lang).localeCompare(localizeText(b.mandi, lang), lang));
 
   $('mandi-list').innerHTML = rows.map(r => {
     const level = [['high', 'liqHigh'], ['mid', 'liqMid'], ['low', 'liqLow']][tier(r)];
@@ -204,6 +210,8 @@ function renderMandis() {
       <div class="liquidity"><span class="${level[0]}">${t(level[1])}</span><small>${t('perDay', { n: r.dailyVol })}</small></div>
     </article>`;
   }).join('') || (view.best.length ? `<p class="note">${t('noMatch')}</p>` : '');
+  showInputs();
+  localizePage(shell, lang);
 }
 
 // Grouped horizontal bars: one card per mandi, one bar per variety

@@ -46,8 +46,8 @@
           <label><span data-i18n="state"></span><select id="state"></select></label>
           <label><span data-i18n="district"></span><select id="district"></select></label>
           <div class="pair">
-            <label><span data-i18n="acres"></span><input id="acres" type="number" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00"></label>
-            <label><span data-i18n="seeds"></span><input id="seeds" type="number" inputmode="numeric" min="10" max="2000" step="1" value="50"></label>
+            <label><span data-i18n="acres"></span><input id="acres" type="text" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00"></label>
+            <label><span data-i18n="seeds"></span><input id="seeds" type="text" inputmode="numeric" min="10" max="2000" step="1" value="50"></label>
           </div>
           <small data-i18n="seedHelp"></small>
           <p id="seed-note" class="note warn" hidden></p>
@@ -124,6 +124,7 @@
   <script src="engine.js"></script>
   <script src="i18n.js"></script>
   <script src="languages.js"></script>
+  <script src="localize.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

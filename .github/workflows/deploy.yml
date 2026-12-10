@@ -38,7 +38,7 @@ jobs:
           printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>%s/</loc></url></urlset>\n' "$BASE_URL" > website/site/sitemap.xml
       - name: Make browsers load the new files
         run: |
-          sed -i -E "s/\"(engine\.js|i18n\.js|languages\.js|app\.js|style\.css)\"/\"\1?v=${GITHUB_SHA::7}\"/g" website/site/index.html
+          sed -i -E "s/\"(engine\.js|i18n\.js|languages\.js|localize\.js|app\.js|style\.css)\"/\"\1?v=${GITHUB_SHA::7}\"/g" website/site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website/site
