@@ -134,8 +134,9 @@ footer { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line);
 .legend { display: flex; gap: 16px; margin-bottom: 12px; font-size: 13px; }
 .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; }
 .group h3 { margin-bottom: 8px; font-size: 14px; }
-.bar-row { display: grid; grid-template-columns: 64px 1fr 62px; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; }
+.bar-row { display: grid; grid-template-columns: 64px 1fr 62px; align-items: center; column-gap: 8px; margin-bottom: 4px; font-size: 12px; }
 .bar-name { color: var(--muted); }
+.bar-date { grid-column: 2 / -1; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
 .track { display: block; height: 12px; }
 .track .bar { display: block; height: 100%; border-radius: 0 4px 4px 0; }
 .bar-value { text-align: right; font-variant-numeric: tabular-nums; }

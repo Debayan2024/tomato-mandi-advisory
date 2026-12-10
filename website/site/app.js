@@ -217,7 +217,8 @@ function renderChart() {
       return `<div class="bar-row" tabindex="0" title="${esc(tip)}">
         <span class="bar-name">${t(v)}</span>
         <span class="track"><span class="bar ${v}" style="width:${Math.max(0, r.priceKg / max * 100)}%"></span></span>
-        <span class="bar-value">₹${r.priceKg.toFixed(2)}</span></div>`;
+        <span class="bar-value">₹${r.priceKg.toFixed(2)}</span>
+        <small class="bar-date">${t('plantOn')}: ${fmt(r.plant)}</small></div>`;
     }).join('') + '</div>').join('');
 }
 
