@@ -71,10 +71,6 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .hero p { margin-bottom: 10px; font-size: 13px; color: #dcebdf; }
 .crop-tag { padding: 5px 9px; border-radius: 8px; display: inline-block; color: var(--brand); background: #e4f2df; font-size: 12px; font-weight: 700; }
 
-.critical-alert { margin-top: 12px; padding: 12px; border: 1px solid #ecd17d; border-radius: 14px; display: flex; gap: 10px; color: #6b4f00; background: #fff3cd; }
-.alert-symbol { flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: white; background: #b77c00; font-weight: 800; }
-.critical-alert strong { font-size: 14px; }
-.critical-alert p { margin-top: 2px; font-size: 13px; }
 
 .section-label { margin: 18px 0 8px; font-size: 17px; letter-spacing: -.2px; }
 .card { padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: white; }
