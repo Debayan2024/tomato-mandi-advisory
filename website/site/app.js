@@ -40,6 +40,8 @@ function applyLanguage() {
   $('language').setAttribute('aria-label', t('changeLang'));
   $('search').placeholder = t('search');
   $('search').setAttribute('aria-label', t('search'));
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+  $('greeting').textContent = t(hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening');
   if (view) renderAll();
 }
 

@@ -66,6 +66,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
     #1e5631;
   box-shadow: 0 8px 20px rgba(30,86,49,.18);
 }
+.overline { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #cde0d1; }
 .hero h1 { margin: 2px 0; font-size: 22px; letter-spacing: -.4px; }
 .hero p { margin-bottom: 10px; font-size: 13px; color: #dcebdf; }
 .crop-tag { padding: 5px 9px; border-radius: 8px; display: inline-block; color: var(--brand); background: #e4f2df; font-size: 12px; font-weight: 700; }
