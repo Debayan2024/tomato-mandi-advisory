@@ -80,6 +80,8 @@ Days to harvest are Deshi 70, Other 75 and Hybrid 80 in both versions.
 
 **Website mandi trips:** harvest divided by the vehicle load, rounded up; per picking day when the number of pickings is given. Crated loads: Tata Ace 0.85 t, Bolero pickup 1.35 t, mini truck 2.5 t, tractor trolley 3 t, heavy truck 8.5 t; loose loading adds 12%.
 
+**Website mandi risk:** compares a mandi's typical daily trade with your load for one day (one picking, or one vehicle load when pickings are blank). Low (Risk) is below your load, Medium below 5 times it, High 5 times or more.
+
 **Streamlit app:** 22 tonnes per acre, 50 g of seed per acre, 5.5 harvest trips.
 
 Earnings are gross sales value, before seed, labour, transport and commission costs.

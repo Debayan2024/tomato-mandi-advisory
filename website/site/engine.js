@@ -5,6 +5,7 @@ const GROWTH_DAYS = { Deshi: 70, Other: 75, Hybrid: 80 };
 const SCAN_DAYS = 30;          // planting window unless the farmer picks a later last date
 const MAX_SCAN_DAYS = 365;     // the model ignores the year, so longer windows only repeat
 const NEAR_KM = 100;
+const ROOMY_LOADS = 5;         // a mandi trading this many times your load is "High"
 const DAY_MS = 86400000;
 
 // numpy-style rounding (ties go to the even number)
@@ -137,7 +138,8 @@ function scanPlantDates(model, state, district, start, loads, days = SCAN_DAYS) 
           priceKg: round(priceQ / 100, 2),
           priceTonne: round(priceQ * 10, 0),
           safe: dailyVol >= loads[variety],   // tonnes the farmer brings in one day
-          liquidity: dailyVol >= 10 ? 'High (Hub)' : dailyVol >= 2 ? 'Medium' : 'Low (Risk)'
+          // 0 = High, 1 = Medium, 2 = Low (Risk): the mandi's daily trade against your load
+          tier: dailyVol >= ROOMY_LOADS * loads[variety] ? 0 : dailyVol >= loads[variety] ? 1 : 2
         });
       }
     }

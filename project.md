@@ -191,7 +191,17 @@ Built from the user's two specifications; the values are in the README.
 - The sowing season is chosen by hand (default Rabi) and is not taken from the planting date.
 - The Streamlit app was not changed.
 
-## 10. Open issues
+## 10. Fixes after testing the estimators (11 December)
+
+| Report | Cause and fix |
+|---|---|
+| No arrows on some number boxes | Added to every number box |
+| Location was found but the screen stayed in English | A language saved from an earlier visit was kept. A detected place now always opens in the state's language, or Hindi |
+| Mandi risk did not change with the load | The labels used fixed cut-offs of 10 and 2 tonnes a day. They now compare daily trade with one day's load (chosen by the user): Low below the load, Medium below 5 times, High above |
+
+This replaces the earlier High, Medium, Low cut-offs in "Mandi order". The multiple of 5 is a working assumption.
+
+## 11. Open issues
 
 ### Model
 - [ ] Accuracy is low. The average error (about ₹9 per kg) can be as large as the predicted price itself.

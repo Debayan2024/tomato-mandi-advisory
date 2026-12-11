@@ -85,7 +85,8 @@ select, input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px soli
 .more summary::after { content: "+"; font-size: 20px; }
 .more[open] summary::after { content: "\2212"; }
 select:disabled { opacity: .6; }
-.stepper { display: flex; gap: 4px; }
+.stepper { display: flex; gap: 4px; min-width: 0; }
+.pair .steps button { width: 30px; }
 .stepper input { min-width: 0; }
 .steps { display: flex; flex-direction: column; gap: 2px; flex: none; }
 .steps button { width: 36px; flex: 1; padding: 0; border: 1px solid #c9d4cb; border-radius: 8px; color: var(--brand); background: #eaf3e7; font-size: 11px; line-height: 1; touch-action: manipulation; user-select: none; }

@@ -77,10 +77,10 @@
             </select>
           </label>
           <div id="custom-spacing" class="pair" hidden>
-            <label><span data-i18n="rowFt"></span><input id="row-ft" class="num" type="text" inputmode="decimal" min="1" max="10" value="4"></label>
-            <label><span data-i18n="plantFt"></span><input id="plant-ft" class="num" type="text" inputmode="decimal" min="0.5" max="6" value="1.5"></label>
+            <label><span data-i18n="rowFt"></span><span class="stepper"><input id="row-ft" class="num" type="text" inputmode="decimal" min="1" max="10" value="4" step="0.1"><span class="steps"><button type="button" data-step="row-ft" data-dir="1">▲</button><button type="button" data-step="row-ft" data-dir="-1">▼</button></span></span></label>
+            <label><span data-i18n="plantFt"></span><span class="stepper"><input id="plant-ft" class="num" type="text" inputmode="decimal" min="0.5" max="6" value="1.5" step="0.1"><span class="steps"><button type="button" data-step="plant-ft" data-dir="1">▲</button><button type="button" data-step="plant-ft" data-dir="-1">▼</button></span></span></label>
           </div>
-          <label id="count-field" hidden><span data-i18n="seedlings"></span><input id="seedlings" class="num" type="text" inputmode="numeric" min="100" max="1000000" value="6500"></label>
+          <label id="count-field" hidden><span data-i18n="seedlings"></span><span class="stepper"><input id="seedlings" class="num" type="text" inputmode="numeric" min="100" max="1000000" value="6500" step="100"><span class="steps"><button type="button" data-step="seedlings" data-dir="1">▲</button><button type="button" data-step="seedlings" data-dir="-1">▼</button></span></span></label>
           <label><span data-i18n="staking"></span>
             <select id="staking">
               <option value="no" data-i18n="no"></option>
@@ -119,7 +119,7 @@
               <option value="custom" data-i18n="otherVehicle"></option>
             </select>
           </label>
-          <label id="capacity-field" hidden><span data-i18n="capacity"></span><input id="capacity" class="num" type="text" inputmode="decimal" min="0.1" max="40" value="1.35"></label>
+          <label id="capacity-field" hidden><span data-i18n="capacity"></span><span class="stepper"><input id="capacity" class="num" type="text" inputmode="decimal" min="0.1" max="40" value="1.35" step="0.05"><span class="steps"><button type="button" data-step="capacity" data-dir="1">▲</button><button type="button" data-step="capacity" data-dir="-1">▼</button></span></span></label>
           <label><span data-i18n="packing"></span>
             <select id="packaging">
               <option value="plastic_crates" data-i18n="crates"></option>
@@ -131,7 +131,7 @@
             <span class="stepper"><input id="pickings" class="num" type="text" inputmode="numeric" min="1" max="30" step="1">
                 <span class="steps"><button type="button" data-step="pickings" data-dir="1">▲</button><button type="button" data-step="pickings" data-dir="-1">▼</button></span></span>
           </label>
-          <label><span data-i18n="actual"></span><input id="actual" class="num" type="text" inputmode="decimal" min="0.1" max="5000"></label>
+          <label><span data-i18n="actual"></span><span class="stepper"><input id="actual" class="num" type="text" inputmode="decimal" min="0.1" max="5000" step="0.1"><span class="steps"><button type="button" data-step="actual" data-dir="1">▲</button><button type="button" data-step="actual" data-dir="-1">▼</button></span></span></label>
           <div class="harvest">
             <div><span data-i18n="tripsNeeded"></span><strong id="trips-total"></strong><small id="trips-for"></small><small id="trips-load"></small><small id="trips-picking"></small><small id="trips-containers"></small></div>
           </div>

@@ -63,7 +63,7 @@ function applyLanguage() {
   $('search').placeholder = t('search');
   $('search').setAttribute('aria-label', t('search'));
   $('actual').placeholder = t('useEstimate');
-  for (const b of document.querySelectorAll('[data-step]')) b.setAttribute('aria-label', `${t(b.dataset.step)} ${b.dataset.dir > 0 ? '+' : '-'}`);
+  for (const b of document.querySelectorAll('[data-step]')) b.setAttribute('aria-label', b.dataset.dir > 0 ? '+' : '-');
   document.title = lang === 'en' ? PAGE_TITLE : localizeText('Tomato', lang) + ' - ' + t('tagline');
   for (const o of document.querySelectorAll('#state option, #district option')) o.textContent = o.value;
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
@@ -138,8 +138,9 @@ function calculate() {
   const loads = {};   // tonnes brought to a mandi in one day, to judge if it is big enough
   for (const v of VARIETIES) {
     yields[v] = estimateTomatoYield({ ...farm, variety: v });
-    const own = calculateTomatoMandiTrips({ ...transport, totalTonnes: yields[v].expectedTonnes });
-    loads[v] = own.tonnesPerPicking ?? Math.min(own.capacity, yields[v].expectedTonnes);
+    const tonnes = (v === chosen ? readOptional('actual') : null) ?? yields[v].expectedTonnes;
+    const own = calculateTomatoMandiTrips({ ...transport, totalTonnes: tonnes });
+    loads[v] = own.tonnesPerPicking ?? Math.min(own.capacity, tonnes);   // one picking, or one vehicle load
   }
   const hauled = readOptional('actual') ?? yields[chosen].expectedTonnes;
   const trips = calculateTomatoMandiTrips({ ...transport, totalTonnes: hauled });
@@ -201,13 +202,16 @@ function recalculateSoon() {
   if (!pending) pending = setTimeout(() => { pending = 0; calculate(); }, 120);
 }
 
-// The up and down buttons beside land area and seeds
+// The up and down buttons beside the number boxes
 function stepInput(id, direction) {
   const el = $(id);
   const step = Number(el.getAttribute('step'));
-  const from = asciiDigits(el.value).trim() === '' ? 0 : readNumber(id);
+  // An empty box starts from its usual value; actual harvest starts from the estimate
+  const empty = asciiDigits(el.value).trim() === '';
+  const from = !empty ? readNumber(id) : id === 'actual' ? view.yields[view.chosen].expectedTonnes : Number(el.defaultValue);
   const next = Math.min(Number(el.getAttribute('max')), Math.max(Number(el.getAttribute('min')), from + direction * step));
-  el.value = nativeDigits(next.toFixed(step < 1 ? 2 : 0), lang);
+  const decimals = (el.getAttribute('step').split('.')[1] || '').length;
+  el.value = nativeDigits(next.toFixed(decimals), lang);
   recalculateSoon();
 }
 
@@ -306,11 +310,8 @@ function detectLocation() {
 
 function showPlace(state, district) {
   if (!model.geo[state]?.[district]) return;
-  // A language picked earlier for this same state is kept
-  const keep = state === remembered('state') && languagesFor(state).includes(remembered('lang'));
   $('state').value = state;
-  if (keep) selectedState = state;
-  else changeState(state);
+  changeState(state);   // always opens in this state's own language, or Hindi
   fillDistricts();
   $('district').value = district;
   calculate();
@@ -357,9 +358,6 @@ function renderGov() {
   }).join('');
 }
 
-// 0 = High (Hub), 1 = Medium, 2 = Low (Risk), by tonnes traded a day
-const tier = r => (r.dailyVol >= 10 ? 0 : r.dailyVol >= 2 ? 1 : 2);
-
 function renderMandis() {
   $('chips').innerHTML = ['all', ...VARIETIES].map(v =>
     `<button type="button" data-variety="${v}" aria-pressed="${v === variety}">${t(v)}</button>`).join('');
@@ -368,12 +366,12 @@ function renderMandis() {
   const rows = view.best.filter(r => (variety === 'all' || r.variety === variety) && (r.mandi + ' ' + localizeText(r.mandi, lang)).toLowerCase().includes(asciiDigits(query)));
   const sort = $('sort').value;
   // Recommended: High mandis by price, then Medium by price, then Low by price
-  if (sort === 'safe') rows.sort((a, b) => tier(a) - tier(b) || b.priceQ - a.priceQ);
+  if (sort === 'safe') rows.sort((a, b) => a.tier - b.tier || b.priceQ - a.priceQ);
   if (sort === 'price') rows.sort((a, b) => b.priceQ - a.priceQ);
   if (sort === 'name') rows.sort((a, b) => localizeText(a.mandi, lang).localeCompare(localizeText(b.mandi, lang), lang));
 
   $('mandi-list').innerHTML = rows.map(r => {
-    const level = [['high', 'liqHigh'], ['mid', 'liqMid'], ['low', 'liqLow']][tier(r)];
+    const level = [['high', 'liqHigh'], ['mid', 'liqMid'], ['low', 'liqLow']][r.tier];
     return `<article class="commodity-card">
       <div class="commodity-copy">
         <h3>${esc(r.mandi)}</h3>
