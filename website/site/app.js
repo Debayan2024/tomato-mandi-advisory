@@ -130,7 +130,7 @@ function renderAll() {
   $('harvest-total').textContent = t('tonnes', { n: plan.tonnes });
   $('harvest-trip').textContent = t('perTrip', { n: plan.trip });
   $('window').textContent = t('window', { start: fmt(start), end: fmt(end) });
-  $('last-date').textContent = fmt(end);
+  $('last-date-text').textContent = fmt(end);
   if (!$('calendar').hidden) renderCalendar();
 
   for (const el of document.querySelectorAll('.results')) el.hidden = best.length === 0;

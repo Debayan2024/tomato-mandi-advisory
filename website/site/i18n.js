@@ -12,7 +12,7 @@ const I18N = {
     seedExtra: 'You have more seed than your land needs. Extra seed will not increase the harvest.',
     harvest: 'Expected total harvest', tonnes: '{n} tonnes', perTrip: 'About {n} tonnes per mandi trip',
     plan: 'Your planting plan', window: 'Planting window: {start} to {end}',
-    lastDate: 'Plant no later than',
+    lastDate: 'Last date to plant',
     topPick: 'HIGHEST ESTIMATE', sellAt: 'Sell at', plantOn: 'Plant on', sellOn: 'Harvest and sell',
     price: 'Expected price', perKg: '/kg', perTonne: '₹{n} per tonne', trades: 'Mandi trades {n} tonnes a day',
     earning: 'Estimated earning for {n} tonnes',

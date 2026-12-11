@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='56' r='40' fill='%23d6372d'/><path d='M50 8l7 17 17-3-13 12H39L26 22l17 3z' fill='%234c9a2a'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Tomato Saathi","applicationCategory":"BusinessApplication","operatingSystem":"Any","description":"Tomato mandi price advisory and planting recommendations for Indian farmers.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}
@@ -64,12 +64,15 @@
 
         <div class="results">
           <h2 class="section-label" data-i18n="plan"></h2>
-          <div class="date-field">
-            <span data-i18n="lastDate"></span>
-            <button type="button" id="last-date" aria-expanded="false" aria-controls="calendar"></button>
-            <div id="calendar" class="card calendar" hidden></div>
+          <div class="date-card">
+            <button type="button" id="last-date" aria-expanded="false" aria-controls="calendar">
+              <span class="date-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4"/></svg></span>
+              <span class="date-copy"><small data-i18n="lastDate"></small><strong id="last-date-text"></strong></span>
+              <span class="date-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </button>
+            <div id="calendar" class="calendar" hidden></div>
+            <p id="window" class="window"></p>
           </div>
-          <p id="window" class="window"></p>
           <div id="picks"></div>
           <p class="fine" data-i18n="gross"></p>
           <button type="button" class="primary-button" data-go="market"><span data-i18n="compare"></span> ›</button>

@@ -174,6 +174,7 @@ The calculation code was not changed. All 505 state and district choices were ch
 | Live calculation | Results update while typing, not only after leaving the box |
 | Planting window | The farmer picks the last planting date from a calendar (default 30 days, at most one year). The window still starts tomorrow |
 
+- The planting date block was then redesigned as one card in the Poppins font, and its English label changed to "Last date to plant".
 - Extra seed still does not raise the harvest (more than 50 g per acre adds nothing). This was reported as the calculator not working.
 - Detection can pick a neighbouring district near borders, or where a district has no tomato mandi (Ranchi shows Ramgarh).
 - The Streamlit app was not changed.
@@ -196,6 +197,7 @@ The calculation code was not changed. All 505 state and district choices were ch
 - [ ] `app.py` still contains emojis.
 - [ ] Decide whether the Home screen picks should follow the High, Medium, Low order too.
 - [ ] Check the hover effects by eye.
+- [ ] In Malayalam on 320-360 px screens the result cards are too wide and the page scrolls sideways.
 - [ ] Trim the trailing space from district names in the data at the next retraining.
 - [ ] The Streamlit chart still stacks the three varieties.
 - [ ] Package versions in `requirements.txt` are not pinned.
