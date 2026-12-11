@@ -201,7 +201,19 @@ Built from the user's two specifications; the values are in the README.
 
 This replaces the earlier High, Medium, Low cut-offs in "Mandi order". The multiple of 5 is a working assumption.
 
-## 11. Open issues
+## 11. Layout for tablets and desktops (11 December)
+
+The website was a phone-width box in the middle of larger screens. It now fills the screen; only `style.css` changed.
+
+| Width | Layout |
+|---|---|
+| Under 600 px (phones) | As before |
+| 600 to 899 px (tablets) | Full width, mandi and chart cards side by side |
+| 900 px and over (laptops, desktops) | Menu at the top, farm and transport side by side, planting plan full width below, Market search, filters and sort in one row, up to 1240 px of content |
+
+The Malayalam result cards no longer scroll sideways. The Home screen is organised as three numbered steps, on every device.
+
+## 12. Open issues
 
 ### Model
 - [ ] Accuracy is low. The average error (about ₹9 per kg) can be as large as the predicted price itself.
@@ -219,7 +231,6 @@ This replaces the earlier High, Medium, Low cut-offs in "Mandi order". The multi
 - [ ] `app.py` still contains emojis.
 - [ ] Decide whether the Home screen picks should follow the High, Medium, Low order too.
 - [ ] Check the hover effects by eye.
-- [ ] In Malayalam on 320-360 px screens the result cards are too wide and the page scrolls sideways.
 - [ ] Trim the trailing space from district names in the data at the next retraining.
 - [ ] The Streamlit chart still stacks the three varieties.
 - [ ] Package versions in `requirements.txt` are not pinned.

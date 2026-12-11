@@ -31,17 +31,13 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 .phone-shell {
-  width: min(100%, 430px);
+  width: 100%;
   height: 100vh;
   height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: var(--page);
-  box-shadow: 0 20px 60px rgba(22,50,31,.18);
-}
-@media (min-width: 500px) {
-  .phone-shell { height: min(calc(100dvh - 32px), 900px); border-radius: 28px; }
 }
 
 .app-header { flex: none; min-height: 64px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: white; background: var(--brand); }
@@ -74,6 +70,18 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 .section-label { margin: 18px 0 8px; font-size: 17px; letter-spacing: -.2px; }
 .card { padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+#screen-home { counter-reset: step; }
+#screen-home .section-label { counter-increment: step; display: flex; align-items: center; gap: 8px; }
+#screen-home .section-label::before { content: counter(step); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: white; background: var(--brand); font-size: 13px; }
+:lang(hi) #screen-home .section-label::before, :lang(mr) #screen-home .section-label::before { content: counter(step, devanagari); }
+:lang(bn) #screen-home .section-label::before, :lang(as) #screen-home .section-label::before { content: counter(step, bengali); }
+:lang(pa) #screen-home .section-label::before { content: counter(step, gurmukhi); }
+:lang(gu) #screen-home .section-label::before { content: counter(step, gujarati); }
+:lang(or) #screen-home .section-label::before { content: counter(step, oriya); }
+:lang(ta) #screen-home .section-label::before { content: counter(step, tamil); }
+:lang(te) #screen-home .section-label::before { content: counter(step, telugu); }
+:lang(kn) #screen-home .section-label::before { content: counter(step, kannada); }
+:lang(ml) #screen-home .section-label::before { content: counter(step, malayalam); }
 
 .form label, .sort { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
 select, input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #c9d4cb; border-radius: 11px; color: var(--text); background: #fafbfa; font-size: 16px; font-weight: 500; }
@@ -208,3 +216,66 @@ footer { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line);
 .bottom-nav svg { transition: transform .18s ease; }
 .primary-button:active, .filter-chips button:active, .bottom-nav button:active, .language-switch:active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+/* ---- Larger screens. Phones (under 600px) use the rules above unchanged. ---- */
+
+/* Tablets: one column of forms, cards side by side */
+@media (min-width: 600px) {
+  .app-header, .bottom-nav { padding-left: max(16px, calc((100% - 1240px) / 2)); padding-right: max(16px, calc((100% - 1240px) / 2)); }
+  .page-scroll { padding: 18px max(24px, calc((100% - 1240px) / 2)) 32px; }
+  .hero { min-height: 190px; padding: 28px; background-image: linear-gradient(90deg, rgba(17,56,29,.95), rgba(17,56,29,.4)), url("https://images.unsplash.com/photo-1586771107445-d3ca888129ff?auto=format&fit=crop&q=70&w=1600"); }
+  .hero h1 { font-size: 28px; }
+  .hero p { font-size: 15px; }
+  #mandi-list, #gov-list, #chart { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: stretch; }
+  .commodity-card { align-content: space-between; }
+  .search-box, .sort select { max-width: 520px; }
+  .calendar-head, .calendar-grid { max-width: 440px; margin-left: auto; margin-right: auto; }
+  .primary-button { display: block; max-width: 420px; margin: 0 auto; }
+}
+
+/* Laptops and desktops: menu at the top; steps 1 and 2 side by side, the planting plan below */
+@media (min-width: 900px) {
+  .app-header { order: 1; }
+  .bottom-nav { order: 2; display: flex; gap: 8px; padding-top: 6px; padding-bottom: 6px; border-top: 0; border-bottom: 1px solid var(--line); }
+  .bottom-nav button { min-height: 44px; padding: 0 22px; flex-direction: row; gap: 8px; font-size: 14px; }
+  .page-scroll { order: 3; }
+  .hero { min-height: 136px; padding: 20px 28px; }
+
+  #screen-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  #screen-home > .hero { grid-column: 1 / -1; grid-row: 1; }
+  #screen-home > .section-label:nth-of-type(1) { grid-column: 1; grid-row: 2; }
+  #screen-home > .section-label:nth-of-type(2) { grid-column: 2; grid-row: 2; }
+  #screen-home > #inputs { grid-column: 1; grid-row: 3; }
+  #screen-home > div.card { grid-column: 2; grid-row: 3; }
+  #screen-home > .results, #screen-home > .empty { grid-column: 1 / -1; grid-row: 4; }
+  #screen-home > footer { grid-column: 1 / -1; grid-row: 5; }
+
+  /* Two fields to a row inside the step cards */
+  #screen-home .card.form { display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 12px; }
+  #screen-home .form > label { flex: 1 1 240px; min-width: 0; }
+  #screen-home .form > .pair, #screen-home .form > .more, #screen-home .form > .harvest { flex: 1 0 100%; }
+  #screen-home .form > .harvest { margin-top: 4px; }
+  #screen-home .more > label { max-width: none; }
+
+  #picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  #picks .pick { margin-bottom: 0; display: flex; flex-direction: column; }
+  #picks .earning { margin-top: auto; }
+  #picks dl { margin-bottom: 12px; }
+
+  /* Market: search, variety and order in one toolbar */
+  #screen-market > .results { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center; }
+  #screen-market > .results > .section-label, #screen-market > .results > #mandi-list { grid-column: 1 / -1; }
+  #screen-market .search-box { max-width: none; }
+  #screen-market .filter-chips { flex-wrap: nowrap; margin: 0; }
+  #screen-market .sort { flex-direction: row; align-items: center; gap: 8px; margin: 0; white-space: nowrap; }
+  #screen-market .sort select { width: 230px; }
+  #screen-market #mandi-list { margin-top: 14px; }
+}
+
+/* Malayalam digits are very wide: give the result cards one column inside and more room */
+.pick, .pick dl > div { min-width: 0; }
+:lang(ml) .pick dl { grid-template-columns: minmax(0, 1fr); }
+:lang(ml) .big-price { font-size: 28px; }
+@media (min-width: 900px) {
+  :lang(ml) #picks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+}
