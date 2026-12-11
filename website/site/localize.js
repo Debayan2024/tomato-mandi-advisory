@@ -39,6 +39,9 @@ const MONTH_NAMES = {
   ml: 'ജനു ഫെബ്രു മാർച്ച് ഏപ്രി മേയ് ജൂൺ ജൂലൈ ഓഗ സെപ്റ്റം ഒക്ടോ നവം ഡിസം'
 };
 
+// Sunday first, only for the languages that browsers have no weekday names for
+const WEEKDAY_NAMES = { as: 'দে সো ম বু বৃ শু শ', or: 'ର ସୋ ମ ବୁ ଗୁ ଶୁ ଶ' };
+
 // Words that the spelling rules would get wrong, in Devanagari
 const WORDS = {
   apmc: 'एपीएमसी', market: 'मार्केट', mandi: 'मंडी', krushi: 'कृषि', krishi: 'कृषि', upaj: 'उपज', samiti: 'समिति', sub: 'सब', yard: 'यार्ड',

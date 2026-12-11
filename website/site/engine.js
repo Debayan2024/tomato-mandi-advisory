@@ -1,7 +1,9 @@
 /* Recommendation logic, a port of the Streamlit app. No DOM code here. */
 const VARIETIES = ['Hybrid', 'Deshi', 'Other'];
 const GROWTH_DAYS = { Deshi: 70, Other: 75, Hybrid: 80 };
-const SCAN_DAYS = 30;
+const SCAN_DAYS = 30;          // planting window unless the farmer picks a later last date
+const MAX_SCAN_DAYS = 365;     // the model ignores the year, so longer windows only repeat
+const NEAR_KM = 100;
 const YIELD_TONNES_PER_ACRE = 22.0;
 const SEED_GRAMS_PER_ACRE = 50.0;
 const TRIPS = 5.5;
@@ -58,7 +60,7 @@ function lookup(table, key, fallback) {
 }
 
 // Every mandi x variety x planting date in the window
-function scanPlantDates(model, state, district, start, tripLoad) {
+function scanPlantDates(model, state, district, start, tripLoad, days = SCAN_DAYS) {
   const mandis = (model.geo[state] || {})[district] || [];
   const sEnc = lookup(model.state_means, state, model.train_mean);
   const rows = [];
@@ -68,7 +70,8 @@ function scanPlantDates(model, state, district, start, tripLoad) {
     const mEnc = lookup(model.mandi_means, mandi, model.train_mean);
     const dailyVol = round(vol, 1);
     for (const variety of VARIETIES) {
-      for (let i = 0; i < SCAN_DAYS; i++) {
+      const known = new Map();   // dates in the same week and month get the same price
+      for (let i = 0; i < days; i++) {
         const plant = start + i * DAY_MS;
         const harvest = plant + GROWTH_DAYS[variety] * DAY_MS;
         const week = isoWeek(harvest);
@@ -86,7 +89,9 @@ function scanPlantDates(model, state, district, start, tripLoad) {
           variety_Hybrid: variety === 'Hybrid' ? 1 : 0,
           variety_Other: variety === 'Other' ? 1 : 0
         };
-        const priceQ = predict(model, model.features.map(name => f[name]));
+        const key = week * 100 + month;
+        if (!known.has(key)) known.set(key, predict(model, model.features.map(name => f[name])));
+        const priceQ = known.get(key);
         rows.push({
           mandi, variety, plant, harvest, dailyVol, priceQ,
           priceKg: round(priceQ / 100, 2),
@@ -98,6 +103,18 @@ function scanPlantDates(model, state, district, start, tripLoad) {
     }
   }
   return rows;
+}
+
+// The district of the mandi closest to a position, or null when none is near.
+// places is a list of [latitude, longitude, state, district].
+function nearestPlace(places, lat, lon) {
+  let best = null, bestKm = NEAR_KM;
+  for (const [pLat, pLon, state, district] of places) {
+    const x = (pLon - lon) * Math.cos((pLat + lat) * Math.PI / 360);
+    const km = 111.2 * Math.hypot(x, pLat - lat);
+    if (km <= bestKm) { best = { state, district }; bestKm = km; }
+  }
+  return best;
 }
 
 // First highest-priced row wins, like pandas idxmax

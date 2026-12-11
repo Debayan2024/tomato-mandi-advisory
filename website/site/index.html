@@ -46,8 +46,14 @@
           <label><span data-i18n="state"></span><select id="state"></select></label>
           <label><span data-i18n="district"></span><select id="district"></select></label>
           <div class="pair">
-            <label><span data-i18n="acres"></span><input id="acres" type="text" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00"></label>
-            <label><span data-i18n="seeds"></span><input id="seeds" type="text" inputmode="numeric" min="10" max="2000" step="1" value="50"></label>
+            <label><span data-i18n="acres"></span>
+              <span class="stepper"><input id="acres" type="text" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00">
+                <span class="steps"><button type="button" data-step="acres" data-dir="1">▲</button><button type="button" data-step="acres" data-dir="-1">▼</button></span></span>
+            </label>
+            <label><span data-i18n="seeds"></span>
+              <span class="stepper"><input id="seeds" type="text" inputmode="numeric" min="10" max="2000" step="1" value="50">
+                <span class="steps"><button type="button" data-step="seeds" data-dir="1">▲</button><button type="button" data-step="seeds" data-dir="-1">▼</button></span></span>
+            </label>
           </div>
           <small data-i18n="seedHelp"></small>
           <p id="seed-note" class="note warn" hidden></p>
@@ -58,6 +64,11 @@
 
         <div class="results">
           <h2 class="section-label" data-i18n="plan"></h2>
+          <div class="date-field">
+            <span data-i18n="lastDate"></span>
+            <button type="button" id="last-date" aria-expanded="false" aria-controls="calendar"></button>
+            <div id="calendar" class="card calendar" hidden></div>
+          </div>
           <p id="window" class="window"></p>
           <div id="picks"></div>
           <p class="fine" data-i18n="gross"></p>

@@ -13,12 +13,14 @@ Tomato Saathi helps Indian tomato farmers answer three questions:
 The farmer chooses a state and district, then enters land area (acres) and seed quantity (grams). Tomato Saathi then:
 
 - estimates the harvest from the land and seed
-- checks every planting date in the next 30 days, starting tomorrow
+- checks every planting date starting tomorrow: the next 30 days in the app, and on the website up to the last date the farmer picks (at most one year)
 - compares every mandi in the district for Hybrid, Deshi and Other tomatoes
 - prefers mandis that trade enough each day to absorb one trip's load
 - shows the best planting date, harvest date, mandi, expected price and gross earning for each variety
 - shows government mandi prices when they are available
 - gives a mandi comparison and a price chart
+
+The website asks for the visitor's location and opens on their district and language. The location is worked out in the browser and is not sent anywhere.
 
 The website has a mobile-app layout with Home, Market and Chart screens, in English, Hindi and Marathi.
 

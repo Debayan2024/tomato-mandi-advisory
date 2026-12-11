@@ -2,6 +2,14 @@
 
 The work history of this project: what was done, why, what went wrong and what is still open.
 
+## Where things stand (11 December 2026)
+
+- Website: https://debayan2024.github.io/tomato-mandi-advisory/ is live with every change listed below.
+- Code: https://github.com/Debayan2024/tomato-mandi-advisory (branch `main`).
+- The local project folder is not a Git repository. To publish, clone the repository, copy the changed files in and push. A push that changes `website/` deploys the site.
+- The local `app.py` is older than the one in the repository. Do not upload it over the repository copy.
+- The three Kaggle notebooks and the raw data exist only on the local computer.
+
 ## Timeline
 
 | Date (2026) | Work |
@@ -12,7 +20,8 @@ The work history of this project: what was done, why, what went wrong and what i
 | 5 Nov | Model artifacts and first Streamlit app uploaded and refined |
 | 13 Nov | Live government prices added; sidebar inputs redesigned several times |
 | 25 Nov | Planner simplified to a 30-day planting scan; live feed fixes |
-| 10 Dec | Code review, static website built and published, then redesigned as a mobile app |
+| 10 Dec | Code review, static website built and published, redesigned as a mobile app, then refined (languages, ordering, chart, hover effects) |
+| 11 Dec | Location detection, arrow buttons and a planting date calendar |
 
 Data work and model training were done in three Kaggle notebooks, which are not part of this repository.
 
@@ -103,7 +112,7 @@ Tuned LightGBM (63 leaves, 250 trees, learning rate 0.08) was chosen. **Test res
 | A static site cannot hide an API key | A scheduled GitHub Actions job fetches prices and publishes only the results |
 | The website must match the app | Compared against a Python version of the app's logic: 1,010 test cases and 369,360 predictions with 0 mismatches |
 | Stacked chart bars looked like summed prices | Bars for the three varieties sit side by side |
-| Users could mistake estimates for promises | Added the average error under the recommendation |
+| Users could mistake estimates for promises | Added the average error under the recommendation (removed later, see section 7) |
 | Headless Edge produced no output during testing | Tested with headless Chrome |
 
 The existing app files were not changed; the website lives in `website/`.
@@ -124,7 +133,52 @@ The existing app files were not changed; the website lives in `website/`.
 
 The calculation code was not changed. All 505 state and district choices were checked.
 
-## 7. Open issues
+## 7. Website changes after the redesign (10 December)
+
+| Change | Detail |
+|---|---|
+| Greeting | "Namaste, Kisan" with a time-of-day greeting above it, based on India time |
+| Languages | English, Hindi and the selected state's own language. 12 languages in total |
+| State selection | Switches to the state's language, or to Hindi if it has none. A first visit is in English |
+| Names, numbers, dates | Shown in the chosen language's script, with native digits in every language (decided, including Tamil, Telugu, Kannada and Malayalam) |
+| Place names | State names written by hand. District and mandi names converted from English spelling by rule (`website/site/localize.js`), so some are only approximate |
+| Emojis | Removed from the website and README |
+| Estimate warning box | Removed on request, so the website no longer shows the average error |
+| Government prices | The section is hidden when there is no data |
+| Chart | Each bar shows its planting date |
+| Mandi order | "Recommended" sorts by High volume (10 t/day or more), then Medium (2 or more), then Low, each by highest price |
+| Hover effects | Cards, buttons and bars react to the mouse; buttons shrink slightly when tapped |
+
+### Problems and fixes
+
+| Problem | Fix |
+|---|---|
+| New chart dates did not appear because the browser kept old files | The deploy job adds a version to each file link |
+| GitHub Pages deployment sometimes fails with "No artifacts named github-pages" | Run the workflow again and check that it succeeded |
+| A long Malayalam label ran into its chart bar | Wider label column |
+| Dates broke across two lines | A no-break character after each hyphen |
+| "Alappuzha" was misspelled | "zh" now has its own letter in Tamil and Malayalam |
+
+### API key and live prices
+
+- The data.gov.in key is not put into the website code, where anyone could read it.
+- The `DATA_GOV_API_KEY` secret is not set, so the website shows model estimates only.
+- Requests from outside India appeared to be blocked with Streamlit. This is untested from GitHub.
+
+## 8. Location, arrow buttons and planting window (11 December)
+
+| Change | Detail |
+|---|---|
+| Location | On opening, the browser asks for the location. The nearest mandi within 100 km sets the state, district and language. Positions come from the raw data (`website/tools/export_places.py`); no outside service is used |
+| Arrow buttons | Added beside land area and seeds. They had disappeared when the boxes were changed to show native digits |
+| Live calculation | Results update while typing, not only after leaving the box |
+| Planting window | The farmer picks the last planting date from a calendar (default 30 days, at most one year). The window still starts tomorrow |
+
+- Extra seed still does not raise the harvest (more than 50 g per acre adds nothing). This was reported as the calculator not working.
+- Detection can pick a neighbouring district near borders, or where a district has no tomato mandi (Ranchi shows Ramgarh).
+- The Streamlit app was not changed.
+
+## 9. Open issues
 
 ### Model
 - [ ] Accuracy is low. The average error (about ₹9 per kg) can be as large as the predicted price itself.
@@ -137,7 +191,11 @@ The calculation code was not changed. All 505 state and district choices were ch
 
 ### App and website
 - [ ] The Streamlit app still says "maximum expected earning", which promises more than the model supports.
-- [ ] Have a native speaker check the Hindi and Marathi text.
+- [ ] Have native speakers check the translations and the district and mandi names (for example, Lasalgaon shows as लसलगांव instead of लासलगाव).
+- [ ] `README.md` still says the website is in English, Hindi and Marathi.
+- [ ] `app.py` still contains emojis.
+- [ ] Decide whether the Home screen picks should follow the High, Medium, Low order too.
+- [ ] Check the hover effects by eye.
 - [ ] Trim the trailing space from district names in the data at the next retraining.
 - [ ] The Streamlit chart still stacks the three varieties.
 - [ ] Package versions in `requirements.txt` are not pinned.

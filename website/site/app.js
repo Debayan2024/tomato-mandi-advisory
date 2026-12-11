@@ -12,6 +12,10 @@ let model = null;
 let live = { records: [], fetched_at: null };
 let view = null;          // results for the current inputs
 let variety = 'all';
+let lastDate = null;      // last planting date picked by the farmer; null = 30 days
+let calendarMonth = null; // month shown in the calendar
+let userChose = false;    // a hand-picked place is not replaced by the detected one
+let pending = 0;          // timer for a queued recalculation
 const PAGE_TITLE = document.title;
 const shell = document.querySelector('.phone-shell');
 
@@ -57,6 +61,7 @@ function applyLanguage() {
   $('language').setAttribute('aria-label', t('changeLang'));
   $('search').placeholder = t('search');
   $('search').setAttribute('aria-label', t('search'));
+  for (const b of document.querySelectorAll('[data-step]')) b.setAttribute('aria-label', `${t(b.dataset.step)} ${b.dataset.dir > 0 ? '+' : '-'}`);
   document.title = lang === 'en' ? PAGE_TITLE : localizeText('Tomato', lang) + ' - ' + t('tagline');
   for (const o of document.querySelectorAll('#state option, #district option')) o.textContent = o.value;
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
@@ -95,11 +100,11 @@ function calculate() {
   const district = $('district').value;
   const acres = readNumber('acres');
   const seeds = readNumber('seeds');
-  const start = todayInIndia() + DAY_MS;
+  const { start, end } = planWindow();
   const plan = harvestPlan(acres, seeds);
-  const rows = scanPlantDates(model, state, district, start, plan.trip);
+  const rows = scanPlantDates(model, state, district, start, plan.trip, (end - start) / DAY_MS + 1);
   view = {
-    state, district, acres, seeds, start, plan,
+    state, district, acres, seeds, start, end, plan,
     picks: rows.length ? bestPerVariety(rows) : [],
     best: rows.length ? bestRows(rows) : [],
     gov: liveRecords(state, district)
@@ -108,7 +113,7 @@ function calculate() {
 }
 
 function renderAll() {
-  const { state, district, acres, seeds, start, plan, picks, best } = view;
+  const { state, district, acres, seeds, start, end, plan, picks, best } = view;
   $('location-text').textContent = `${district}, ${state}`;
 
   const note = $('seed-note');
@@ -124,7 +129,9 @@ function renderAll() {
   }
   $('harvest-total').textContent = t('tonnes', { n: plan.tonnes });
   $('harvest-trip').textContent = t('perTrip', { n: plan.trip });
-  $('window').textContent = t('window', { start: fmt(start), end: fmt(start + (SCAN_DAYS - 1) * DAY_MS) });
+  $('window').textContent = t('window', { start: fmt(start), end: fmt(end) });
+  $('last-date').textContent = fmt(end);
+  if (!$('calendar').hidden) renderCalendar();
 
   for (const el of document.querySelectorAll('.results')) el.hidden = best.length === 0;
   for (const el of document.querySelectorAll('.empty')) el.hidden = best.length !== 0;
@@ -136,7 +143,131 @@ function renderAll() {
 
 // Numbers typed by the user, shown in the chosen language's digits
 function showInputs() {
-  for (const id of ['acres', 'seeds']) $(id).value = nativeDigits(asciiDigits($(id).value), lang);
+  for (const id of ['acres', 'seeds']) {
+    const el = $(id);
+    const shown = nativeDigits(asciiDigits(el.value), lang);
+    if (shown === el.value) continue;
+    const at = el.selectionStart;
+    el.value = shown;
+    if (document.activeElement === el) el.setSelectionRange(at, at);   // keep the cursor while typing
+  }
+}
+
+function recalculateSoon() {
+  if (!pending) pending = setTimeout(() => { pending = 0; calculate(); }, 120);
+}
+
+// The up and down buttons beside land area and seeds
+function stepInput(id, direction) {
+  const el = $(id);
+  const step = Number(el.getAttribute('step'));
+  const next = Math.min(Number(el.getAttribute('max')), Math.max(Number(el.getAttribute('min')), readNumber(id) + direction * step));
+  el.value = nativeDigits(next.toFixed(step < 1 ? 2 : 0), lang);
+  recalculateSoon();
+}
+
+function setUpSteppers() {
+  let timer = 0;
+  const stop = () => { clearTimeout(timer); clearInterval(timer); };
+  for (const b of document.querySelectorAll('[data-step]')) {
+    const press = () => stepInput(b.dataset.step, Number(b.dataset.dir));
+    b.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      stop();
+      press();
+      timer = setTimeout(() => { timer = setInterval(press, 80); }, 400);   // held down: keep going
+    });
+    for (const name of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(name, stop);
+    b.addEventListener('click', e => { if (e.detail === 0) press(); });   // keyboard
+  }
+  for (const id of ['acres', 'seeds']) {
+    $(id).addEventListener('input', recalculateSoon);
+    $(id).addEventListener('keydown', e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      stepInput(id, e.key === 'ArrowUp' ? 1 : -1);
+    });
+  }
+}
+
+// Planting can start tomorrow and ends on the date the farmer picks
+function planWindow() {
+  const start = todayInIndia() + DAY_MS;
+  const latest = start + (MAX_SCAN_DAYS - 1) * DAY_MS;
+  const wanted = lastDate ?? start + (SCAN_DAYS - 1) * DAY_MS;
+  return { start, latest, end: Math.min(latest, Math.max(start, wanted)) };
+}
+
+// Own calendar, so that month names and digits follow the chosen language
+function renderCalendar() {
+  const { start, latest, end } = planWindow();
+  const shown = new Date(calendarMonth);
+  const year = shown.getUTCFullYear();
+  const month = shown.getUTCMonth();
+  const weekday = new Intl.DateTimeFormat([lang + '-IN', 'hi-IN'], { weekday: 'narrow', timeZone: 'UTC' });
+  const names = WEEKDAY_NAMES[lang]?.split(' ') ?? [0, 1, 2, 3, 4, 5, 6].map(i => weekday.format(Date.UTC(2023, 0, 1 + i)));
+  const head = names.map(n => `<span>${n}</span>`).join('');
+  const blanks = '<span></span>'.repeat(new Date(calendarMonth).getUTCDay());
+  let days = '';
+  for (let d = 1; d <= new Date(Date.UTC(year, month + 1, 0)).getUTCDate(); d++) {
+    const ms = Date.UTC(year, month, d);
+    days += `<button type="button" data-date="${ms}" aria-pressed="${ms === end}" ${ms < start || ms > latest ? 'disabled' : ''}>${d}</button>`;
+  }
+  $('calendar').innerHTML = `
+    <div class="calendar-head">
+      <button type="button" data-month="-1" aria-label="&lt;" ${calendarMonth <= start ? 'disabled' : ''}>‹</button>
+      <strong>${MONTH_NAMES[lang].split(' ')[month]} ${year}</strong>
+      <button type="button" data-month="1" aria-label="&gt;" ${Date.UTC(year, month + 1, 1) > latest ? 'disabled' : ''}>›</button>
+    </div>
+    <div class="calendar-grid">${head}${blanks}${days}</div>`;
+  localizePage($('calendar'), lang);
+}
+
+function showCalendar(open) {
+  $('calendar').hidden = !open;
+  $('last-date').setAttribute('aria-expanded', open);
+  if (!open) return;
+  const picked = new Date(planWindow().end);
+  calendarMonth = Date.UTC(picked.getUTCFullYear(), picked.getUTCMonth(), 1);
+  renderCalendar();
+}
+
+function onCalendarClick(e) {
+  const button = e.target.closest('button');
+  if (!button) return;
+  if (button.dataset.month) {
+    const m = new Date(calendarMonth);
+    calendarMonth = Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + Number(button.dataset.month), 1);
+    renderCalendar();
+    return;
+  }
+  lastDate = Number(button.dataset.date);
+  showCalendar(false);
+  calculate();
+}
+
+// Ask the browser where the visitor is, and show that state, district and language.
+// The position is only compared with places.json here; it is not sent anywhere.
+function detectLocation() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    try {
+      const place = nearestPlace(await getJson('data/places.json'), coords.latitude, coords.longitude);
+      if (place && !userChose) showPlace(place.state, place.district);
+    } catch { /* the chosen state and district stay */ }
+  }, () => { /* refused or unavailable */ }, { timeout: 15000, maximumAge: 600000 });
+}
+
+function showPlace(state, district) {
+  if (!model.geo[state]?.[district]) return;
+  // A language picked earlier for this same state is kept
+  const keep = state === remembered('state') && languagesFor(state).includes(remembered('lang'));
+  $('state').value = state;
+  if (keep) selectedState = state;
+  else changeState(state);
+  fillDistricts();
+  $('district').value = district;
+  calculate();
 }
 
 function renderPicks() {
@@ -280,8 +411,12 @@ async function init() {
   fillSelect($('state'), Object.keys(model.geo).sort(), selectedState);
   selectedState = $('state').value;
   fillDistricts();
-  $('state').addEventListener('change', () => { changeState($('state').value); fillDistricts(); calculate(); });
+  $('state').addEventListener('change', () => { userChose = true; changeState($('state').value); fillDistricts(); calculate(); });
+  $('district').addEventListener('change', () => { userChose = true; });
   for (const id of ['district', 'acres', 'seeds']) $(id).addEventListener('change', calculate);
+  setUpSteppers();
+  $('last-date').addEventListener('click', () => showCalendar($('calendar').hidden));
+  $('calendar').addEventListener('click', onCalendarClick);
   $('inputs').addEventListener('submit', e => { e.preventDefault(); calculate(); });
   $('search').addEventListener('input', renderMandis);
   $('sort').addEventListener('change', renderMandis);
@@ -298,6 +433,7 @@ async function init() {
   $('loading').hidden = true;
   showScreen();
   calculate();
+  detectLocation();
 }
 
 init();

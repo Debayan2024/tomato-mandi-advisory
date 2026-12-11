@@ -27,7 +27,11 @@ If government prices stop updating, re-enable the workflow in the Actions tab.
 
     python website/tools/export_model.py tomato_artifacts.joblib
 
-Commit the new `website/site/data/model.json` and push.
+Then rebuild the mandi positions used for location detection (needs `APMC_Merged.zip`):
+
+    python website/tools/export_places.py data/merged/APMC_Merged.zip
+
+Commit the new `website/site/data/model.json` and `places.json`, and push.
 
 ## Appear in Google search
 
