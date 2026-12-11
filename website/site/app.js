@@ -16,6 +16,7 @@ let lastDate = null;      // last planting date picked by the farmer; null = 30 
 let calendarMonth = null; // month shown in the calendar
 let userChose = false;    // a hand-picked place is not replaced by the detected one
 let pending = 0;          // timer for a queued recalculation
+let stakingChoice = 'no'; // kept while polyhouse forces "yes"
 const PAGE_TITLE = document.title;
 const shell = document.querySelector('.phone-shell');
 
@@ -61,6 +62,7 @@ function applyLanguage() {
   $('language').setAttribute('aria-label', t('changeLang'));
   $('search').placeholder = t('search');
   $('search').setAttribute('aria-label', t('search'));
+  $('actual').placeholder = t('useEstimate');
   for (const b of document.querySelectorAll('[data-step]')) b.setAttribute('aria-label', `${t(b.dataset.step)} ${b.dataset.dir > 0 ? '+' : '-'}`);
   document.title = lang === 'en' ? PAGE_TITLE : localizeText('Tomato', lang) + ' - ' + t('tagline');
   for (const o of document.querySelectorAll('#state option, #district option')) o.textContent = o.value;
@@ -88,6 +90,33 @@ function readNumber(id) {
   return Math.min(Number(el.getAttribute('max')), Math.max(Number(el.getAttribute('min')), v));
 }
 
+// An optional box: null when left empty
+function readOptional(id) {
+  return asciiDigits($(id).value).trim() === '' ? null : readNumber(id);
+}
+
+// Show only the boxes that the chosen options need
+function syncOptions() {
+  const spacing = $('spacing').value;
+  $('custom-spacing').hidden = spacing !== 'custom';
+  $('count-field').hidden = spacing !== 'count';
+  $('capacity-field').hidden = $('vehicle').value !== 'custom';
+  const polyhouse = $('setup').value === 'polyhouse';
+  $('staking').disabled = polyhouse;
+  $('staking').value = polyhouse ? 'yes' : stakingChoice;
+}
+
+function farmInputs() {
+  const spacing = $('spacing').value;
+  const [rowSpacingFt, plantSpacingFt] = spacing === 'custom'
+    ? [readNumber('row-ft'), readNumber('plant-ft')] : SPACING_FT[spacing] ?? SPACING_FT.standard;
+  return {
+    acres: readNumber('acres'), setup: $('setup').value, rowSpacingFt, plantSpacingFt,
+    customPlantCount: spacing === 'count' ? readNumber('seedlings') : null,
+    hasStaking: $('staking').value === 'yes', irrigation: $('irrigation').value, season: $('season').value
+  };
+}
+
 function liveRecords(state, district) {
   const norm = s => String(s ?? '').trim().toLowerCase();
   return live.records
@@ -96,15 +125,29 @@ function liveRecords(state, district) {
 }
 
 function calculate() {
+  syncOptions();
   const state = $('state').value;
   const district = $('district').value;
-  const acres = readNumber('acres');
-  const seeds = readNumber('seeds');
+  const chosen = $('variety').value;
+  const farm = farmInputs();
+  const transport = {
+    vehicleType: $('vehicle').value, customCapacityTonnes: readNumber('capacity'),
+    packaging: $('packaging').value, totalPickings: Math.round(readOptional('pickings') ?? 0) || null
+  };
+  const yields = {};
+  const loads = {};   // tonnes brought to a mandi in one day, to judge if it is big enough
+  for (const v of VARIETIES) {
+    yields[v] = estimateTomatoYield({ ...farm, variety: v });
+    const own = calculateTomatoMandiTrips({ ...transport, totalTonnes: yields[v].expectedTonnes });
+    loads[v] = own.tonnesPerPicking ?? Math.min(own.capacity, yields[v].expectedTonnes);
+  }
+  const hauled = readOptional('actual') ?? yields[chosen].expectedTonnes;
+  const trips = calculateTomatoMandiTrips({ ...transport, totalTonnes: hauled });
   const { start, end } = planWindow();
-  const plan = harvestPlan(acres, seeds);
-  const rows = scanPlantDates(model, state, district, start, plan.trip, (end - start) / DAY_MS + 1);
+  const rows = scanPlantDates(model, state, district, start, loads, (end - start) / DAY_MS + 1);
   view = {
-    state, district, acres, seeds, start, end, plan,
+    state, district, chosen, start, end, yields, hauled, trips,
+    pickings: transport.totalPickings, packaging: transport.packaging,
     picks: rows.length ? bestPerVariety(rows) : [],
     best: rows.length ? bestRows(rows) : [],
     gov: liveRecords(state, district)
@@ -112,23 +155,25 @@ function calculate() {
   renderAll();
 }
 
-function renderAll() {
-  const { state, district, acres, seeds, start, end, plan, picks, best } = view;
-  $('location-text').textContent = `${district}, ${state}`;
+function renderEstimates() {
+  const { chosen, yields, hauled, trips, pickings, packaging } = view;
+  const y = yields[chosen];
+  $('harvest-label').textContent = `${t('harvest')} (${t(chosen)})`;
+  $('harvest-total').textContent = t('tonnes', { n: y.expectedTonnes });
+  $('harvest-range').textContent = t('range', { min: y.minTonnes, max: y.maxTonnes });
+  $('harvest-plants').textContent = t('plants', { n: inr(y.totalPlants) });
+  $('trips-total').textContent = inr(trips.totalTrips);
+  $('trips-for').textContent = t('forTonnes', { n: hauled });
+  $('trips-load').textContent = t('perLoad', { n: trips.capacity });
+  $('trips-picking').textContent = pickings ? t('perPicking', { trips: trips.tripsPerPicking, pickings }) : '';
+  $('trips-containers').textContent = trips.containers
+    ? t(packaging === 'wooden_boxes' ? 'boxesNeeded' : 'cratesNeeded', { n: inr(trips.containers) }) : '';
+}
 
-  const note = $('seed-note');
-  note.hidden = false;
-  if (plan.coverable < acres) {
-    note.className = 'note warn';
-    note.textContent = t('seedShort', { seeds, acres, planted: plan.planted.toFixed(2) });
-  } else if (plan.coverable > acres * 1.2) {
-    note.className = 'note';
-    note.textContent = t('seedExtra');
-  } else {
-    note.hidden = true;
-  }
-  $('harvest-total').textContent = t('tonnes', { n: plan.tonnes });
-  $('harvest-trip').textContent = t('perTrip', { n: plan.trip });
+function renderAll() {
+  const { state, district, start, end, best } = view;
+  $('location-text').textContent = `${district}, ${state}`;
+  renderEstimates();
   $('window').textContent = t('window', { start: fmt(start), end: fmt(end) });
   $('last-date-text').textContent = fmt(end);
   if (!$('calendar').hidden) renderCalendar();
@@ -143,8 +188,7 @@ function renderAll() {
 
 // Numbers typed by the user, shown in the chosen language's digits
 function showInputs() {
-  for (const id of ['acres', 'seeds']) {
-    const el = $(id);
+  for (const el of document.querySelectorAll('input.num')) {
     const shown = nativeDigits(asciiDigits(el.value), lang);
     if (shown === el.value) continue;
     const at = el.selectionStart;
@@ -161,7 +205,8 @@ function recalculateSoon() {
 function stepInput(id, direction) {
   const el = $(id);
   const step = Number(el.getAttribute('step'));
-  const next = Math.min(Number(el.getAttribute('max')), Math.max(Number(el.getAttribute('min')), readNumber(id) + direction * step));
+  const from = asciiDigits(el.value).trim() === '' ? 0 : readNumber(id);
+  const next = Math.min(Number(el.getAttribute('max')), Math.max(Number(el.getAttribute('min')), from + direction * step));
   el.value = nativeDigits(next.toFixed(step < 1 ? 2 : 0), lang);
   recalculateSoon();
 }
@@ -180,12 +225,13 @@ function setUpSteppers() {
     for (const name of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(name, stop);
     b.addEventListener('click', e => { if (e.detail === 0) press(); });   // keyboard
   }
-  for (const id of ['acres', 'seeds']) {
-    $(id).addEventListener('input', recalculateSoon);
-    $(id).addEventListener('keydown', e => {
-      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  for (const el of document.querySelectorAll('input.num')) {
+    el.addEventListener('input', recalculateSoon);
+    el.addEventListener('change', calculate);
+    el.addEventListener('keydown', e => {
+      if (!el.step || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
       e.preventDefault();
-      stepInput(id, e.key === 'ArrowUp' ? 1 : -1);
+      stepInput(el.id, e.key === 'ArrowUp' ? 1 : -1);
     });
   }
 }
@@ -271,9 +317,10 @@ function showPlace(state, district) {
 }
 
 function renderPicks() {
-  const { picks, plan } = view;
+  const { picks, yields } = view;
   if (!picks.length) { $('picks').innerHTML = ''; return; }
-  const top = picks.reduce((a, b) => (b.row.priceTonne > a.row.priceTonne ? b : a));
+  const money = p => yields[p.variety].expectedTonnes * p.row.priceTonne;
+  const top = picks.reduce((a, b) => (money(b) > money(a) ? b : a));
   $('picks').innerHTML = [top, ...picks.filter(p => p !== top)].map(({ variety: v, row, fallback }) => `
     <article class="pick ${v === top.variety ? 'top' : ''}">
       <header>
@@ -288,7 +335,7 @@ function renderPicks() {
         <div><dt>${t('sellOn')}</dt><dd>${fmt(row.harvest)}</dd></div>
         <div class="wide"><dt>${t('sellAt')}</dt><dd>${esc(row.mandi)}</dd><small>${t('trades', { n: row.dailyVol })}</small></div>
       </dl>
-      <div class="earning"><span>${t('earning', { n: plan.tonnes })}</span><strong>₹${inr(plan.tonnes * row.priceTonne)}</strong></div>
+      <div class="earning"><span>${t('earning', { n: yields[v].expectedTonnes })}</span><strong>₹${inr(yields[v].expectedTonnes * row.priceTonne)}</strong></div>
       ${fallback ? `<p class="note warn">${t('fallback')}</p>` : ''}
     </article>`).join('');
 }
@@ -413,7 +460,10 @@ async function init() {
   fillDistricts();
   $('state').addEventListener('change', () => { userChose = true; changeState($('state').value); fillDistricts(); calculate(); });
   $('district').addEventListener('change', () => { userChose = true; });
-  for (const id of ['district', 'acres', 'seeds']) $(id).addEventListener('change', calculate);
+  $('staking').addEventListener('change', () => { stakingChoice = $('staking').value; });
+  for (const id of ['district', 'variety', 'setup', 'spacing', 'staking', 'irrigation', 'season', 'vehicle', 'packaging']) {
+    $(id).addEventListener('change', calculate);
+  }
   setUpSteppers();
   $('last-date').addEventListener('click', () => showCalendar($('calendar').hidden));
   $('calendar').addEventListener('click', onCalendarClick);

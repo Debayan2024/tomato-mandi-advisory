@@ -10,9 +10,9 @@ Tomato Saathi helps Indian tomato farmers answer three questions:
 
 ## What it does
 
-The farmer chooses a state and district, then enters land area (acres) and seed quantity (grams). Tomato Saathi then:
+The farmer chooses a state and district and describes the farm. The website asks for land area, variety and farming setup (with optional spacing, staking, watering and season); the Streamlit app asks for land area and seed quantity. Tomato Saathi then:
 
-- estimates the harvest from the land and seed
+- estimates the harvest, and on the website the number of mandi trips
 - checks every planting date starting tomorrow: the next 30 days in the app, and on the website up to the last date the farmer picks (at most one year)
 - compares every mandi in the district for Hybrid, Deshi and Other tomatoes
 - prefers mandis that trade enough each day to absorb one trip's load
@@ -65,12 +65,22 @@ LightGBM regressor that predicts the modal price (₹ per quintal).
 
 ## Assumptions used for planning
 
+Days to harvest are Deshi 70, Other 75 and Hybrid 80 in both versions.
+
+**Website harvest estimate:** plants x kg per plant x staking x watering x season, shown with a range of 12% either side.
+
 | Item | Value |
 |---|---|
-| Days to harvest | Deshi 70, Other 75, Hybrid 80 |
-| Yield | 22 tonnes per acre |
-| Seed needed | 50 g per acre |
-| Harvest trips | 5.5 |
+| Kg per plant (open field / raised bed / polyhouse) | Hybrid 3.5 / 4.8 / 9.5; Deshi 1.8 / 2.4 / 4.5; Other 2.5 / 3.4 / 6.8 |
+| Usable land | 90%, polyhouse 80% |
+| Default spacing | 4 ft x 1.5 ft |
+| Staking | x 1.20 (already included for polyhouse) |
+| Watering | Drip x 1.15, flood x 1.00, rain only x 0.75 |
+| Season | Rabi x 1.10, Kharif x 0.95, Summer x 0.85 |
+
+**Website mandi trips:** harvest divided by the vehicle load, rounded up; per picking day when the number of pickings is given. Crated loads: Tata Ace 0.85 t, Bolero pickup 1.35 t, mini truck 2.5 t, tractor trolley 3 t, heavy truck 8.5 t; loose loading adds 12%.
+
+**Streamlit app:** 22 tonnes per acre, 50 g of seed per acre, 5.5 harvest trips.
 
 Earnings are gross sales value, before seed, labour, transport and commission costs.
 

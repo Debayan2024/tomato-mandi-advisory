@@ -179,7 +179,19 @@ The calculation code was not changed. All 505 state and district choices were ch
 - Detection can pick a neighbouring district near borders, or where a district has no tomato mandi (Ranchi shows Ramgarh).
 - The Streamlit app was not changed.
 
-## 9. Open issues
+## 9. Harvest and mandi trip estimators (11 December)
+
+Built from the user's two specifications; the values are in the README.
+
+- The Seeds box was removed from the website (user's choice), as the new logic counts plants instead.
+- The default 1 acre hybrid estimate is now 25.2 tonnes (it was 22).
+- A mandi counts as big enough if it trades at least one day's load: one picking when pickings are given, otherwise one vehicle load.
+- "Highest estimate" now marks the variety with the highest earning, not the highest price.
+- An actual harvest figure, if entered, changes only the trip count.
+- The sowing season is chosen by hand (default Rabi) and is not taken from the planting date.
+- The Streamlit app was not changed.
+
+## 10. Open issues
 
 ### Model
 - [ ] Accuracy is low. The average error (about ₹9 per kg) can be as large as the predicted price itself.

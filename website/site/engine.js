@@ -1,12 +1,10 @@
-/* Recommendation logic, a port of the Streamlit app. No DOM code here. */
+/* Recommendation logic (price scan ported from the Streamlit app), harvest and
+   transport estimates. No DOM code here. */
 const VARIETIES = ['Hybrid', 'Deshi', 'Other'];
 const GROWTH_DAYS = { Deshi: 70, Other: 75, Hybrid: 80 };
 const SCAN_DAYS = 30;          // planting window unless the farmer picks a later last date
 const MAX_SCAN_DAYS = 365;     // the model ignores the year, so longer windows only repeat
 const NEAR_KM = 100;
-const YIELD_TONNES_PER_ACRE = 22.0;
-const SEED_GRAMS_PER_ACRE = 50.0;
-const TRIPS = 5.5;
 const DAY_MS = 86400000;
 
 // numpy-style rounding (ties go to the even number)
@@ -48,11 +46,53 @@ function predict(model, x) {
   return sum;
 }
 
-function harvestPlan(acres, seedGrams) {
-  const coverable = seedGrams / SEED_GRAMS_PER_ACRE;
-  const planted = Math.min(acres, coverable);
-  const tonnes = round(planted * YIELD_TONNES_PER_ACRE, 1);
-  return { coverable, planted, tonnes, trip: round(tonnes / TRIPS, 2) };
+// ---- Harvest estimate ----
+const SQ_FT_PER_ACRE = 43560;
+const SPACING_FT = { standard: [4, 1.5], dense: [3, 1.5], wide: [5, 2] };   // [between rows, between plants]
+const KG_PER_PLANT = {
+  Hybrid: { open_field: 3.5, raised_bed: 4.8, polyhouse: 9.5 },
+  Deshi:  { open_field: 1.8, raised_bed: 2.4, polyhouse: 4.5 },
+  Other:  { open_field: 2.5, raised_bed: 3.4, polyhouse: 6.8 }
+};
+const IRRIGATION = { drip: 1.15, flood: 1.00, rainfed: 0.75 };
+const SEASON = { rabi: 1.10, kharif: 0.95, summer: 0.85 };
+
+function estimateTomatoYield({
+  acres, variety = 'Hybrid', setup = 'open_field', rowSpacingFt = 4, plantSpacingFt = 1.5,
+  customPlantCount = null, hasStaking = false, irrigation = 'flood', season = 'rabi'
+}) {
+  const usable = setup === 'polyhouse' ? 0.80 : 0.90;
+  const totalPlants = customPlantCount > 0
+    ? Math.round(customPlantCount)
+    : Math.round(acres * SQ_FT_PER_ACRE / (rowSpacingFt * plantSpacingFt) * usable);
+  // Polyhouse yields already include trellising
+  const stake = setup !== 'polyhouse' && hasStaking ? 1.20 : 1.0;
+  const tonnes = totalPlants * KG_PER_PLANT[variety][setup] * stake * IRRIGATION[irrigation] * SEASON[season] / 1000;
+  return {
+    totalPlants,
+    expectedTonnes: Number(tonnes.toFixed(1)),
+    minTonnes: Number((tonnes * 0.88).toFixed(1)),
+    maxTonnes: Number((tonnes * 1.12).toFixed(1))
+  };
+}
+
+// ---- Mandi trips ----
+const VEHICLE_TONNES = { tata_ace: 0.85, bolero_pickup: 1.35, mini_truck: 2.50, tractor_trolley: 3.00, heavy_truck: 8.50 };
+const wholeUp = x => Math.ceil(x - 1e-9);   // rounding noise must not add a trip
+
+function calculateTomatoMandiTrips({
+  totalTonnes, vehicleType = 'bolero_pickup', customCapacityTonnes = null,
+  packaging = 'plastic_crates', totalPickings = null
+}) {
+  const custom = vehicleType === 'custom' && customCapacityTonnes > 0;
+  let capacity = custom ? customCapacityTonnes : (VEHICLE_TONNES[vehicleType] || VEHICLE_TONNES.bolero_pickup);
+  // Loose loading fits about 12% more than crates
+  if (packaging === 'loose' && !custom) capacity = Number((capacity * 1.12).toFixed(2));
+  const containers = packaging === 'loose' ? 0 : wholeUp(totalTonnes * 1000 / (packaging === 'wooden_boxes' ? 20 : 25));
+  const tonnesPerPicking = totalPickings ? totalTonnes / totalPickings : null;
+  const tripsPerPicking = totalPickings ? wholeUp(tonnesPerPicking / capacity) : null;
+  const totalTrips = totalPickings ? tripsPerPicking * totalPickings : wholeUp(totalTonnes / capacity);
+  return { capacity, containers, tonnesPerPicking, tripsPerPicking, totalTrips };
 }
 
 function lookup(table, key, fallback) {
@@ -60,7 +100,7 @@ function lookup(table, key, fallback) {
 }
 
 // Every mandi x variety x planting date in the window
-function scanPlantDates(model, state, district, start, tripLoad, days = SCAN_DAYS) {
+function scanPlantDates(model, state, district, start, loads, days = SCAN_DAYS) {
   const mandis = (model.geo[state] || {})[district] || [];
   const sEnc = lookup(model.state_means, state, model.train_mean);
   const rows = [];
@@ -96,7 +136,7 @@ function scanPlantDates(model, state, district, start, tripLoad, days = SCAN_DAY
           mandi, variety, plant, harvest, dailyVol, priceQ,
           priceKg: round(priceQ / 100, 2),
           priceTonne: round(priceQ * 10, 0),
-          safe: dailyVol >= tripLoad,
+          safe: dailyVol >= loads[variety],   // tonnes the farmer brings in one day
           liquidity: dailyVol >= 10 ? 'High (Hub)' : dailyVol >= 2 ? 'Medium' : 'Low (Risk)'
         });
       }

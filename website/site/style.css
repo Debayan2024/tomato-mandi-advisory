@@ -77,8 +77,14 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 .form label, .sort { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
 select, input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #c9d4cb; border-radius: 11px; color: var(--text); background: #fafbfa; font-size: 16px; font-weight: 500; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.pair label { min-width: 0; overflow-wrap: anywhere; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
 .form > small { display: block; color: var(--muted); font-size: 12px; }
+.more summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; margin: 4px 0 10px; border-radius: 11px; color: var(--brand); background: #eaf3e7; font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: "+"; font-size: 20px; }
+.more[open] summary::after { content: "\2212"; }
+select:disabled { opacity: .6; }
 .stepper { display: flex; gap: 4px; }
 .stepper input { min-width: 0; }
 .steps { display: flex; flex-direction: column; gap: 2px; flex: none; }

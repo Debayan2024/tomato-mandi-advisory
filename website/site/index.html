@@ -47,20 +47,95 @@
           <label><span data-i18n="district"></span><select id="district"></select></label>
           <div class="pair">
             <label><span data-i18n="acres"></span>
-              <span class="stepper"><input id="acres" type="text" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00">
+              <span class="stepper"><input id="acres" class="num" type="text" inputmode="decimal" min="0.25" max="50" step="0.01" value="1.00">
                 <span class="steps"><button type="button" data-step="acres" data-dir="1">▲</button><button type="button" data-step="acres" data-dir="-1">▼</button></span></span>
             </label>
-            <label><span data-i18n="seeds"></span>
-              <span class="stepper"><input id="seeds" type="text" inputmode="numeric" min="10" max="2000" step="1" value="50">
-                <span class="steps"><button type="button" data-step="seeds" data-dir="1">▲</button><button type="button" data-step="seeds" data-dir="-1">▼</button></span></span>
+            <label><span data-i18n="varietyLabel"></span>
+              <select id="variety">
+                <option value="Hybrid" data-i18n="Hybrid"></option>
+                <option value="Deshi" data-i18n="Deshi"></option>
+                <option value="Other" data-i18n="Other"></option>
+              </select>
             </label>
           </div>
-          <small data-i18n="seedHelp"></small>
-          <p id="seed-note" class="note warn" hidden></p>
+          <label><span data-i18n="setup"></span>
+            <select id="setup">
+              <option value="open_field" data-i18n="setupOpen"></option>
+              <option value="raised_bed" data-i18n="setupBed"></option>
+              <option value="polyhouse" data-i18n="setupPoly"></option>
+            </select>
+          </label>
+          <details class="more">
+            <summary data-i18n="more"></summary>
+          <label><span data-i18n="spacing"></span>
+            <select id="spacing">
+              <option value="standard" data-i18n="spStandard"></option>
+              <option value="dense" data-i18n="spDense"></option>
+              <option value="wide" data-i18n="spWide"></option>
+              <option value="custom" data-i18n="spCustom"></option>
+              <option value="count" data-i18n="spCount"></option>
+            </select>
+          </label>
+          <div id="custom-spacing" class="pair" hidden>
+            <label><span data-i18n="rowFt"></span><input id="row-ft" class="num" type="text" inputmode="decimal" min="1" max="10" value="4"></label>
+            <label><span data-i18n="plantFt"></span><input id="plant-ft" class="num" type="text" inputmode="decimal" min="0.5" max="6" value="1.5"></label>
+          </div>
+          <label id="count-field" hidden><span data-i18n="seedlings"></span><input id="seedlings" class="num" type="text" inputmode="numeric" min="100" max="1000000" value="6500"></label>
+          <label><span data-i18n="staking"></span>
+            <select id="staking">
+              <option value="no" data-i18n="no"></option>
+              <option value="yes" data-i18n="yes"></option>
+            </select>
+          </label>
+          <label><span data-i18n="water"></span>
+            <select id="irrigation">
+              <option value="drip" data-i18n="drip"></option>
+              <option value="flood" data-i18n="flood" selected></option>
+              <option value="rainfed" data-i18n="rainfed"></option>
+            </select>
+          </label>
+          <label><span data-i18n="season"></span>
+            <select id="season">
+              <option value="rabi" data-i18n="rabi"></option>
+              <option value="summer" data-i18n="summer"></option>
+              <option value="kharif" data-i18n="kharif"></option>
+            </select>
+          </label>
+          </details>
           <div class="harvest">
-            <div><span data-i18n="harvest"></span><strong id="harvest-total"></strong><small id="harvest-trip"></small></div>
+            <div><span id="harvest-label"></span><strong id="harvest-total"></strong><small id="harvest-range"></small><small id="harvest-plants"></small></div>
           </div>
         </form>
+
+        <h2 class="section-label" data-i18n="transport"></h2>
+        <div class="card form">
+          <label><span data-i18n="vehicle"></span>
+            <select id="vehicle">
+              <option value="tata_ace" data-i18n="tataAce"></option>
+              <option value="bolero_pickup" data-i18n="bolero" selected></option>
+              <option value="mini_truck" data-i18n="miniTruck"></option>
+              <option value="tractor_trolley" data-i18n="tractor"></option>
+              <option value="heavy_truck" data-i18n="heavy"></option>
+              <option value="custom" data-i18n="otherVehicle"></option>
+            </select>
+          </label>
+          <label id="capacity-field" hidden><span data-i18n="capacity"></span><input id="capacity" class="num" type="text" inputmode="decimal" min="0.1" max="40" value="1.35"></label>
+          <label><span data-i18n="packing"></span>
+            <select id="packaging">
+              <option value="plastic_crates" data-i18n="crates"></option>
+              <option value="wooden_boxes" data-i18n="boxes"></option>
+              <option value="loose" data-i18n="loose"></option>
+            </select>
+          </label>
+          <label><span data-i18n="pickings"></span>
+            <span class="stepper"><input id="pickings" class="num" type="text" inputmode="numeric" min="1" max="30" step="1">
+                <span class="steps"><button type="button" data-step="pickings" data-dir="1">▲</button><button type="button" data-step="pickings" data-dir="-1">▼</button></span></span>
+          </label>
+          <label><span data-i18n="actual"></span><input id="actual" class="num" type="text" inputmode="decimal" min="0.1" max="5000"></label>
+          <div class="harvest">
+            <div><span data-i18n="tripsNeeded"></span><strong id="trips-total"></strong><small id="trips-for"></small><small id="trips-load"></small><small id="trips-picking"></small><small id="trips-containers"></small></div>
+          </div>
+        </div>
 
         <div class="results">
           <h2 class="section-label" data-i18n="plan"></h2>
