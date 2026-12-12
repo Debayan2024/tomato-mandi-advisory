@@ -9,6 +9,9 @@ The work history of this project: what was done, why, what went wrong and what i
 - The local project folder is not a Git repository. To publish, clone the repository, copy the changed files in and push. A push that changes `website/` deploys the site.
 - The local `app.py` is older than the one in the repository. Do not upload it over the repository copy.
 - The three Kaggle notebooks and the raw data exist only on the local computer.
+- Everything in sections 8 to 11 is pushed and deployed. The last commit is `21d2a37` (layout for tablets and desktops, numbered steps). The local `project.md` copy may be ahead of the repository.
+- Commits of 11 December, all under the owner's name only, each pushed after an explicit yes and each deploy successful: `105ff9b` location, arrows, calendar; `b90070a` date card; `29b2a0a` harvest and trip estimators; `cfc53be` arrows on all boxes, state language, load-based risk; `21d2a37` responsive layout.
+- Not tested: a real phone or tablet (GPS and permission prompt), Safari.
 
 ## Timeline
 
@@ -236,6 +239,11 @@ The Malayalam result cards no longer scroll sideways. The Home screen is organis
 - [ ] Package versions in `requirements.txt` are not pinned.
 - [ ] Add `DATA_GOV_API_KEY` to the repository secrets so the website shows government prices, then confirm the fetch works from GitHub.
 - [ ] Add the website to Google Search Console.
+- [ ] Check on a real phone and tablet (location prompt, GPS picking the right district) and in Safari.
+- [ ] Measure the real price error: the test used actual same-day arrivals, the app uses a median.
+- [ ] The sowing season is chosen by hand (default Rabi). Offer to set it from the planting date.
+- [ ] Optional: on laptops, show results beside the form instead of below.
+- [ ] Commit `acad6e8` still has a Claude co-author line. Removing it needs a force push, which needs the owner's explicit yes.
 
 ### Maintenance
 - GitHub pauses scheduled workflows after 60 days without repository activity.
